@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { logoutAction } from "@/app/actions";
+import { AppNav } from "@/components/app-nav";
 import { currentSession } from "@/lib/session";
 import { modeLabel } from "@/lib/runtime";
 
@@ -54,15 +55,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         </div>
       </header>
 
-      <nav aria-label="Main" className="app-nav">
-        <ul>
-          <li>
-            <Link aria-current="page" href="/">
-              Overview
-            </Link>
-          </li>
-        </ul>
-      </nav>
+      <AppNav />
 
       <main className="app-main" id="main">
         {children}

@@ -19,6 +19,7 @@ from travelos.api.routes.approvals import autonomy_router
 from travelos.api.routes.approvals import router as approvals_router
 from travelos.api.routes.auth import router as auth_router
 from travelos.api.routes.crm import router as crm_router
+from travelos.api.routes.human_tasks import router as human_tasks_router
 from travelos.approval.service import ApprovalService
 from travelos.channels.api import router as channels_router
 from travelos.channels.web_form import InMemoryWindowLimiter, RedisWindowLimiter
@@ -124,6 +125,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(admin_router)
     app.include_router(approvals_router)
+    app.include_router(human_tasks_router)
     app.include_router(crm_router)
     app.include_router(channels_router)
     app.include_router(web_form_router)

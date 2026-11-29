@@ -37,6 +37,7 @@ class Permission(StrEnum):
     APPROVALS_READ = "approvals:read"
     APPROVALS_REQUEST = "approvals:request"
     APPROVALS_DECIDE = "approvals:decide"
+    TASKS_READ = "tasks:read"
     AUTONOMY_READ = "autonomy:read"
     AUTONOMY_WRITE = "autonomy:write"
 
@@ -54,6 +55,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.FLAGS_READ,
             Permission.CRM_READ,
             Permission.APPROVALS_READ,
+            Permission.TASKS_READ,
             Permission.AUTONOMY_READ,
         }
     ),
@@ -66,6 +68,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.APPROVALS_READ,
             Permission.APPROVALS_REQUEST,
             Permission.APPROVALS_DECIDE,
+            Permission.TASKS_READ,
             Permission.AUTONOMY_READ,
         }
     ),

@@ -21,8 +21,8 @@ Owner-approved 5-slice split (one commit each, full verification each time).
 | Slice | Scope | State |
 |---|---|---|
 | 017a | Server-side cookie auth + MFA sign-in, server-only API client, role-aware mobile-first shell, ESLint/Vitest/Playwright harness, `dashboard` CI job | delivered |
-| 017b | Human-tasks read API + approval queue screen | next |
-| 017c | Approval subject read model (original message vs extraction, price breakdown, fare rules, revision diff) + review/decide screen | pending |
+| 017b | Human-tasks read API + approval queue screen | delivered |
+| 017c | Approval subject read model (original message vs extraction, price breakdown, fare rules, revision diff) + review/decide screen | next |
 | 017d | Conversation/draft read API + inbox view | pending |
 | 017e | Owner kill-switch panel, accessibility/Lighthouse pass, full approve/edit/reject/escalate e2e | pending |
 

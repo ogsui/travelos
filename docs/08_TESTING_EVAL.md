@@ -799,14 +799,43 @@ The dashboard is server-rendered, so its tests run in three layers:
   expiry -> 0, 30-day cap) and the `httpOnly`/`SameSite=Lax`/`secure` flags;
   `components/login-form.test.tsx` pins the MFA step (hidden until `mfa_required`, typed credentials
   preserved, code submitted) and the alert/`aria-invalid` semantics of a failure;
-- `npm run e2e` (Playwright, mobile Pixel 7 + desktop Chrome) against a dev server on port 3100 with
-  `API_BASE_URL` pointed at a closed port: `/login` renders email/password and no code field, `/`
-  redirects an unauthenticated visitor to `/login`, and a visitor with a session cookie but no API
-  gets the "API unavailable" screen (fail closed, no empty shell). Approve/edit/reject/escalate e2e
-  arrives with the review screens in 017b-017e;
+- `npm run e2e` (Playwright, mobile Pixel 7 + desktop Chrome) against a dev server bound to
+  `127.0.0.1:3100` with `API_BASE_URL` pointed at a closed port and the agent-detection variables
+  cleared (otherwise `next dev` stops to print Next.js's upgrade reminder and the suite sees
+  `ECONNREFUSED`): `/login` renders email/password and
+  no code field, `/` and `/approvals` redirect an unauthenticated visitor to `/login`, and a visitor
+  with a session cookie but no API gets the "API unavailable" screen (fail closed, no empty shell).
+  Approve/edit/reject/escalate e2e arrives with the review screens in 017c-017e;
 - `npm run lint`, `npm run typecheck` and `npm run build` cover ESLint (Next core-web-vitals),
   TypeScript strict and the production bundle. CI runs all of it in the `dashboard` job; `make
   web-check` runs the first three and `make web-e2e` the browser suite.
+
+## Work queue read API and screen (task 017b)
+`GET /human-tasks` is a read-only view of `human_tasks`, the system's "a person must look at this"
+inbox. It has one verb: nobody can claim, reassign or close a task through it.
+
+- Visibility is enforced in `tasks/service.py`, not in the dashboard: the owner sees every task in
+  the tenant, every other role sees only tasks whose `assignee_role` matches its role or whose
+  `assignee_user_id` is that user. An unassigned task is visible to the owner only.
+- `tests/integration/test_human_tasks_api.py` seeds tasks directly and covers: owner ordering by
+  priority then due date then creation; agent visibility (role plus personal, never owner/admin
+  tasks); an owner-only `pricing.owner_decision` hidden from an agent; admin seeing dead letters
+  but not owner tasks; `status` and `task_type` filters; `limit` (0 and 500 are `422`, `2` returns
+  two); an unknown `status` is `422`, not a silent empty list; another tenant's task is invisible;
+  `owner`/`agent`/`admin` get `200` and `accountant` gets `403 permission_denied` with an
+  `auth.permission_denied` audit row.
+- `tests/unit/test_permissions.py` pins `tasks:read` for owner/admin/agent and not accountant.
+  `tests/integration/test_route_access.py` registers the route in the access plan and the anonymous
+  probe list.
+- The dashboard `/approvals` screen loads `GET /approvals?status=pending&limit=50` and
+  `GET /human-tasks?status=open&limit=50` in parallel, maps them to view models in `lib/queue.ts`
+  (relative request time, due/overdue label, short subject reference) and renders two sections with
+  counts and honest empty states. `lib/queue.test.ts` pins the formatters, the request URLs, the
+  bearer header and both failure paths (approvals failing closes the page; a `403` on tasks keeps
+  approvals and marks the task section denied). `components/queue.test.tsx` pins the two-person
+  flag, priority classes, empty states and the denial message. Playwright adds an unauthenticated
+  `/approvals` redirect to the existing sign-in spec; the queue is not yet driven against a stub or
+  a live API in the browser.
 
 ## Suggested gates (tune with real data)
 | Gate | Criterion |

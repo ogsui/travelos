@@ -19,6 +19,12 @@ test.describe("dashboard sign in", () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
+  test("protects the queue route as well", async ({ page }) => {
+    await page.goto("/approvals");
+
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
   test("fails closed when the API cannot be reached", async ({ page, context }) => {
     // A session cookie exists, but the API is down: the dashboard must show no
     // data at all rather than an empty or stale shell.
@@ -26,7 +32,8 @@ test.describe("dashboard sign in", () => {
       {
         name: SESSION_COOKIE,
         value: "synthetic-token-for-e2e",
-        url: "http://127.0.0.1:3000",
+        // Cookies are host-scoped; the port is irrelevant here.
+        url: "http://127.0.0.1",
       },
     ]);
 

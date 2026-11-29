@@ -50,6 +50,12 @@ def test_every_role_can_read_approvals_and_autonomy() -> None:
         assert has_permission(role, Permission.AUTONOMY_READ), role
 
 
+def test_task_queue_is_readable_by_operators_not_accountants() -> None:
+    for role in (Role.OWNER, Role.ADMIN, Role.AGENT):
+        assert has_permission(role, Permission.TASKS_READ), role
+    assert has_permission(Role.ACCOUNTANT, Permission.TASKS_READ) is False
+
+
 def test_agents_and_accountants_request_and_decide_approvals() -> None:
     for role in (Role.AGENT, Role.ACCOUNTANT):
         assert has_permission(role, Permission.APPROVALS_REQUEST), role
@@ -83,6 +89,7 @@ def test_agent_is_limited_to_crm_quotes_and_approvals() -> None:
             Permission.APPROVALS_READ,
             Permission.APPROVALS_REQUEST,
             Permission.APPROVALS_DECIDE,
+            Permission.TASKS_READ,
             Permission.AUTONOMY_READ,
         }
     )
