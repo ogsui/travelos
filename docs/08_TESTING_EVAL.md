@@ -837,6 +837,14 @@ inbox. It has one verb: nobody can claim, reassign or close a task through it.
   `/approvals` redirect to the existing sign-in spec; the queue is not yet driven against a stub or
   a live API in the browser.
 
+## Approval subject read model (task 017c1)
+`GET /approvals/{request_id}/subject` is a read-only, `approvals:read`-gated view of what an approval is about. It rebuilds the subject from stored rows instead of recomputing it, so the reviewer sees the same calculation the send gate will later verify.
+
+- For `quote.send`, the response carries the quote state and expiry, the exact requested revision (the revision named in the proposal, not silently the current one), its lines and total, the stored `PriceResult` (floor, target, ceiling, recommended, customer price, tax/margin/gateway/rounding lines, explanation, warnings, gaps and cited versions), the recorded `RevisionDiff`, and the itinerary items with the supplier's fare rules passed through uninterpreted. The requested total is compared with the revision total and the result is returned as `requested_total_matches`.
+- The extraction (latest requirement with field confidence and source spans) and the last ten inbound messages are shown only to roles with `crm:read`; `context_visible` says whether they were withheld. Price and margin are visible to every role with `approvals:read`.
+- Unknown subject types return `kind: "unsupported"` with a reason, never an invented quote. A missing quote, revision, calculation or itinerary, or stored diff/calculation data that fails validation, returns `409 subject_unavailable` rather than an empty view; another tenant's approval is `404`.
+- `tests/integration/test_approval_subject.py` seeds real quotes, calculations, a conversation, a requirement and messages, then covers: the agent view (price, diff-free first revision, requirement, messages, fare rules), a second revision's recorded diff, the accountant view (price but no conversation), the ten-message cap and order, unsupported subjects, deleted quotes, unknown revisions and cross-tenant ids. `tests/unit/test_approval_subject_helpers.py` pins the pure helpers (revision, total and fare-rule parsing). `tests/integration/test_route_access.py` registers the route and its anonymous `401` probe.
+
 ## Suggested gates (tune with real data)
 | Gate | Criterion |
 |---|---|

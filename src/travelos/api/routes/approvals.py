@@ -41,10 +41,12 @@ from travelos.approval.errors import (
     PolicyViolationError,
     ReasonRequiredError,
     SelfApprovalError,
+    SubjectUnavailableError,
     UnknownActionError,
 )
 from travelos.approval.matrix import ActionSpec, PolicyDecision, get_spec
 from travelos.approval.service import ApprovalService
+from travelos.approval.subject import ApprovalSubject, SubjectService
 from travelos.core.models import AutonomyPolicy
 from travelos.security.permissions import Permission
 
@@ -54,6 +56,7 @@ autonomy_router = APIRouter(prefix="/autonomy", tags=["autonomy"])
 _ERROR_STATUS: dict[type[ApprovalError], tuple[int, str]] = {
     ApprovalNotFoundError: (status.HTTP_404_NOT_FOUND, "approval_not_found"),
     UnknownActionError: (status.HTTP_404_NOT_FOUND, "unknown_action"),
+    SubjectUnavailableError: (status.HTTP_409_CONFLICT, "subject_unavailable"),
     PolicyDeniedError: (status.HTTP_403_FORBIDDEN, "autonomy_denied"),
     SelfApprovalError: (status.HTTP_403_FORBIDDEN, "self_approval_forbidden"),
     ApprovalPermissionError: (status.HTTP_403_FORBIDDEN, "approval_permission_denied"),
@@ -175,6 +178,26 @@ def get_approval(
     except ApprovalError as exc:
         raise _http_error(exc) from exc
     return ApprovalOut.model_validate(row, from_attributes=True)
+
+
+@router.get("/{request_id}/subject", response_model=ApprovalSubject)
+def get_approval_subject(
+    request_id: UUID,
+    auth: Annotated[AuthContext, Depends(require(Permission.APPROVALS_READ))],
+    db: Annotated[Session, Depends(get_db)],
+    service: Annotated[ApprovalService, Depends(get_approval_service)],
+) -> ApprovalSubject:
+    """The quote (or other subject) behind an approval, exactly as stored."""
+
+    try:
+        row = service.get(db, request_id, tenant_id=auth.user.tenant_id)
+        return SubjectService(
+            db,
+            tenant_id=auth.user.tenant_id,
+            viewer_role=auth.user.role,
+        ).load(row)
+    except ApprovalError as exc:
+        raise _http_error(exc) from exc
 
 
 @router.post("/{request_id}/decision", response_model=ApprovalOut)

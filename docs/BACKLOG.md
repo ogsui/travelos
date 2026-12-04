@@ -126,3 +126,8 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - `human_tasks` has indexes on `(status, due_at)` and `(assignee_role, status)` but none on `(tenant_id, status, priority, due_at)`. The current list is fine at small volume; add a composite index if the queue grows or the owner filters often.
 - The queue does not auto-refresh; the owner must reload to see a new approval. Consider a polling interval or a refresh button in 017e, and keep it off by default if it causes API load.
 - `next typegen` printed a Next.js security-upgrade recommendation for the dashboard (`next` 16.4.3). Evaluate `next upgrade --agent=security` in its own task with a full web check, not inside a feature slice.
+- Only `quote.send` has a review subject today. Message and import-batch approvals are reported as `unsupported`; their views belong with the conversation/draft work in 017d. Do not infer content from the approval's `proposed` dict on the review screen.
+- Cost and margin are currently visible to every role with `approvals:read` (owner, admin, agent, accountant). Confirm with the owner whether agents should see supplier cost and margin; narrowing it is a permissions decision, not a UI tweak.
+- The subject endpoint shows at most ten inbound messages with no pagination. Add a "view the full conversation" link when the inbox lands in 017d.
+- A quote's stored expiry is shown as data. The 017c2 review screen must highlight an already-expired quote before an approver acts; the subject endpoint does not refuse it.
+- Fare rules are displayed as the supplier stated them. The system never interprets them into a customer-facing cancellation promise (task 015 owns that policy).

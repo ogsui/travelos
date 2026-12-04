@@ -42,6 +42,15 @@ class ApprovalNotFoundError(ApprovalError):
     """No approval request with that id exists for the tenant."""
 
 
+class SubjectUnavailableError(ApprovalError):
+    """The approval's subject cannot be rebuilt exactly; fail closed."""
+
+    def __init__(self, request_id: str, reason: str) -> None:
+        self.request_id = request_id
+        self.reason = reason
+        super().__init__(f"approval {request_id} subject is unavailable: {reason}")
+
+
 class ApprovalStateError(ApprovalError):
     """The request is no longer pending, so it cannot be decided or expired."""
 
