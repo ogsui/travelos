@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 
 import { ApiError } from "@/lib/api";
 import type { LoginState } from "@/lib/auth";
+import type { DecisionState } from "@/lib/decision";
+import { submitDecision } from "@/lib/review";
 import { clearSession, getSessionToken, login, logout, storeSession } from "@/lib/session";
 
 const GENERIC_ERROR = "Something went wrong. Try again.";
@@ -61,6 +63,55 @@ export async function loginAction(_previous: LoginState, formData: FormData): Pr
   }
 
   redirect("/");
+}
+
+function decisionFailure(error: unknown): DecisionState {
+  if (!(error instanceof ApiError)) {
+    return { status: "error", message: GENERIC_ERROR };
+  }
+  const messages: Record<string, string> = {
+    self_approval_forbidden: "You cannot decide your own request.",
+    approval_permission_denied: "Your role cannot decide this approval.",
+    distinct_reviewer_required: "A second reviewer is required before this can be decided.",
+    approval_not_pending: "This approval has already been decided.",
+    reason_required: "A reason is required to reject.",
+    policy_locked: "This action is locked by the approval policy.",
+    approval_not_found: "This approval no longer exists.",
+    api_unavailable: UNAVAILABLE_ERROR,
+    api_not_configured: UNAVAILABLE_ERROR,
+  };
+  const known = Object.hasOwn(messages, error.code) ? messages[error.code] : undefined;
+  return {
+    status: "error",
+    message: known ?? `The API refused the decision (${error.code}).`,
+  };
+}
+
+export async function decideApprovalAction(
+  id: string,
+  _previous: DecisionState,
+  formData: FormData,
+): Promise<DecisionState> {
+  const decision = field(formData, "decision", 10);
+  const reason = field(formData, "reason", 2_000);
+
+  if (decision !== "approve" && decision !== "reject") {
+    return { status: "error", message: "Choose approve or reject." };
+  }
+  if (decision === "reject" && !reason) {
+    return { status: "error", message: "A reason is required to reject." };
+  }
+
+  const token = await getSessionToken();
+  if (!token) {
+    redirect("/login");
+  }
+  try {
+    await submitDecision(token, id, decision, reason || null);
+  } catch (error) {
+    return decisionFailure(error);
+  }
+  redirect(`/approvals?decided=${decision}`);
 }
 
 export async function logoutAction(): Promise<void> {

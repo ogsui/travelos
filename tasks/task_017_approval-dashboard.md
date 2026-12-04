@@ -23,8 +23,8 @@ Owner-approved 5-slice split (one commit each, full verification each time).
 | 017a | Server-side cookie auth + MFA sign-in, server-only API client, role-aware mobile-first shell, ESLint/Vitest/Playwright harness, `dashboard` CI job | delivered |
 | 017b | Human-tasks read API + approval queue screen | delivered |
 | 017c1 | Approval subject read API (`GET /approvals/{id}/subject`): stored quote, pricing, diff, itinerary/fare rules, extraction vs original message | delivered |
-| 017c2 | Review screen at `/approvals/[id]` with approve/reject and reason; edit deferred to 017d | next |
-| 017d | Conversation/draft read API + inbox view (including edit-in-place for drafts) | pending |
+| 017c2 | Review screen at `/approvals/[id]` with approve/reject and reason; edit deferred to 017d | delivered |
+| 017d | Conversation/draft read API + inbox view (including edit-in-place for drafts) | next |
 | 017e | Owner kill-switch panel, accessibility/Lighthouse pass, full approve/edit/reject/escalate e2e | pending |
 
 ## Acceptance criteria

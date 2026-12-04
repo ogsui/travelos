@@ -505,6 +505,79 @@ code {
   margin: 0;
 }
 
+/* Review screen */
+
+.review-section h3 {
+  font-size: 0.9rem;
+  margin: 1.25rem 0 0.4rem;
+}
+
+.review-lines,
+.review-items,
+.review-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.review-lines > li,
+.review-items > li {
+  border-top: 1px solid var(--line);
+  padding: 0.55rem 0;
+}
+
+.review-lines > li:first-child,
+.review-items > li:first-child {
+  border-top: 0;
+}
+
+.review-amount {
+  color: var(--ink);
+  float: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  margin-left: 1rem;
+}
+
+.review-items > li p {
+  margin: 0.15rem 0;
+  overflow-wrap: anywhere;
+}
+
+.review-notes > li {
+  color: var(--muted);
+  padding: 0.2rem 0;
+}
+
+.review-fineprint {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin: 0.75rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.review-uncertain {
+  background: #fdeccf;
+  border-radius: 0.35rem;
+  color: #7a4a00;
+  display: inline-block;
+  font-size: 0.75rem;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.35rem;
+}
+
+.decision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.button-danger {
+  background: var(--danger-surface);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
 @media (max-width: 30rem) {
   main {
     padding-top: 2.5rem;

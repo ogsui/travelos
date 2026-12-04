@@ -2,8 +2,9 @@
 
 Next.js (App Router, TypeScript strict) staff dashboard. Task 017a provides the
 shell, sign-in and test harness; 017b adds the read-only work queue at
-`/approvals`; the review screen, inbox, task actions and kill-switch panel
-arrive in 017c-017e.
+`/approvals`; 017c1 adds the stored-subject API and 017c2 the review screen at
+`/approvals/[id]` with approve/reject; the inbox, draft editing and kill-switch
+panel arrive in 017d-017e.
 
 ## Local commands
 
