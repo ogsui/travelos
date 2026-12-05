@@ -174,6 +174,7 @@ class ChannelService:
         tenant_id: UUID = DEFAULT_TENANT_ID,
         customer_id: UUID | None = None,
         contact_id: UUID | None = None,
+        conversation_id: UUID | None = None,
         channel: str | None = None,
         limit: int = 50,
     ) -> list[Message]:
@@ -186,6 +187,8 @@ class ChannelService:
             statement = statement.where(Conversation.customer_id == customer_id)
         if contact_id is not None:
             statement = statement.where(Conversation.contact_id == contact_id)
+        if conversation_id is not None:
+            statement = statement.where(Message.conversation_id == conversation_id)
         if channel is not None:
             statement = statement.where(Message.channel == channel)
         return list(

@@ -24,7 +24,8 @@ Owner-approved 5-slice split (one commit each, full verification each time).
 | 017b | Human-tasks read API + approval queue screen | delivered |
 | 017c1 | Approval subject read API (`GET /approvals/{id}/subject`): stored quote, pricing, diff, itinerary/fare rules, extraction vs original message | delivered |
 | 017c2 | Review screen at `/approvals/[id]` with approve/reject and reason; edit deferred to 017d | delivered |
-| 017d | Conversation/draft read API + inbox view (including edit-in-place for drafts) | next |
+| 017d1 | Draft read + guarded edit API (`GET /drafts`, `PATCH /drafts/{id}`, conversation timeline filter) | delivered |
+| 017d2 | Inbox screen with conversation view and edit-in-place drafts | next |
 | 017e | Owner kill-switch panel, accessibility/Lighthouse pass, full approve/edit/reject/escalate e2e | pending |
 
 ## Acceptance criteria

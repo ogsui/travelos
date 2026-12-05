@@ -37,6 +37,7 @@ def get_timeline(
     db: Annotated[Session, Depends(get_db)],
     customer_id: UUID | None = None,
     contact_id: UUID | None = None,
+    conversation_id: UUID | None = None,
     channel: Annotated[str | None, Query(min_length=2, max_length=20)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> list[TimelineMessageOut]:
@@ -45,6 +46,7 @@ def get_timeline(
         tenant_id=auth.user.tenant_id,
         customer_id=customer_id,
         contact_id=contact_id,
+        conversation_id=conversation_id,
         channel=channel,
         limit=limit,
     )
