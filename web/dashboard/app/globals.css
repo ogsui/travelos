@@ -578,6 +578,84 @@ code {
   color: var(--danger);
 }
 
+/* Inbox */
+
+.inbox-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 48rem) {
+  .inbox-grid {
+    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+  }
+}
+
+.inbox-list,
+.inbox-messages,
+.inbox-drafts {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.inbox-list a {
+  border-radius: 0.5rem;
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.6rem;
+  text-decoration: none;
+}
+
+.inbox-list a[aria-current="page"] {
+  background: #e7e2d5;
+}
+
+.inbox-thread-top {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: space-between;
+}
+
+.inbox-preview {
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inbox-messages {
+  gap: 0.75rem;
+}
+
+.inbox-message {
+  border-left: 3px solid var(--line);
+  padding-left: 0.75rem;
+}
+
+.inbox-outbound {
+  border-left-color: var(--accent);
+}
+
+.inbox-body {
+  margin: 0.2rem 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.inbox-draft {
+  padding: 1rem;
+}
+
+.draft-editor {
+  margin-top: 0.75rem;
+}
+
 @media (max-width: 30rem) {
   main {
     padding-top: 2.5rem;

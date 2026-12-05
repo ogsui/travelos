@@ -862,6 +862,13 @@ inbox. It has one verb: nobody can claim, reassign or close a task through it.
 - `/crm/timeline` now accepts `conversation_id` so the inbox can open one thread without loading the whole tenant's messages.
 - `tests/unit/test_draft_service.py` pins the edit rule and body validation. `tests/integration/test_drafts_api.py` seeds real drafts and covers listing, filters, limits, tenant isolation, a successful edit with an audit payload that contains no text, all refusal paths and the conversation filter. `tests/integration/test_route_access.py` registers both routes and their anonymous `401` probes.
 
+## Inbox and draft editing (task 017d2)
+`/inbox` is a server component with a thread list, one selected thread and a draft list. `lib/inbox.ts` loads `/crm/timeline?limit=100`, `/drafts?limit=50` and, when a conversation is selected, `/crm/timeline?conversation_id=…&limit=50` in parallel; any API refusal renders an explicit "Inbox unavailable" card. Threads are grouped from the newest-first timeline with a message count and a short id — no customer contact values are added for convenience. Draft cards render the API's `editable` flag; a read-only card explains whether an approval is attached or the status is no longer `draft`.
+
+- Saving a draft goes through a server action posting `PATCH /drafts/{id}`; it never sends. Refusal codes from the API become human messages, a successful save redirects to `/inbox?saved=…` and shows a status banner. The textarea is controlled so a refused edit keeps the reviewer's text for a retry.
+- `lib/inbox.test.ts` pins id/preview formatting, thread grouping, draft mapping, the three request URLs, missing-thread behaviour, failure paths and the PATCH body. `components/inbox.test.tsx` pins the thread list, selected messages, editable/read-only drafts and honest empty states; `components/draft-editor.test.tsx` pins the save button, the "does not send" note and text preservation after a refusal. Playwright adds an unauthenticated `/inbox` redirect, and the temporary full-stack smoke drove a real browser through sign-in → thread → draft edit, then confirmed the saved text via the API.
+- `lib/api.ts` now permits `PATCH` in the server-only client.
+
 ## Suggested gates (tune with real data)
 | Gate | Criterion |
 |---|---|

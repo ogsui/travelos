@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import type { LoginState } from "@/lib/auth";
 import type { DecisionState } from "@/lib/decision";
+import { updateDraft } from "@/lib/inbox";
 import { submitDecision } from "@/lib/review";
+import type { SaveState } from "@/lib/save";
 import { clearSession, getSessionToken, login, logout, storeSession } from "@/lib/session";
 
 const GENERIC_ERROR = "Something went wrong. Try again.";
@@ -112,6 +114,44 @@ export async function decideApprovalAction(
     return decisionFailure(error);
   }
   redirect(`/approvals?decided=${decision}`);
+}
+
+function saveFailure(error: unknown): SaveState {
+  if (!(error instanceof ApiError)) {
+    return { status: "error", message: GENERIC_ERROR };
+  }
+  const messages: Record<string, string> = {
+    draft_not_editable: "This draft can no longer be edited.",
+    invalid_draft_body: "The message must be 1–4000 characters of text.",
+    draft_unchanged: "Nothing changed, so nothing was saved.",
+    draft_not_found: "This draft no longer exists.",
+    api_unavailable: UNAVAILABLE_ERROR,
+    api_not_configured: UNAVAILABLE_ERROR,
+  };
+  const known = Object.hasOwn(messages, error.code) ? messages[error.code] : undefined;
+  return { status: "error", message: known ?? `The API refused the edit (${error.code}).` };
+}
+
+export async function saveDraftAction(
+  id: string,
+  _previous: SaveState,
+  formData: FormData,
+): Promise<SaveState> {
+  const body = field(formData, "body", 4_000, false);
+  if (!body.trim()) {
+    return { status: "error", message: "Enter a message before saving." };
+  }
+
+  const token = await getSessionToken();
+  if (!token) {
+    redirect("/login");
+  }
+  try {
+    await updateDraft(token, id, body);
+  } catch (error) {
+    return saveFailure(error);
+  }
+  redirect(`/inbox?saved=${encodeURIComponent(id)}`);
 }
 
 export async function logoutAction(): Promise<void> {

@@ -142,3 +142,8 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - `GET /drafts` returns the whole draft text, which is customer-facing but not customer PII. Do not add contact values, phone numbers or email addresses to the list response for convenience.
 - `/crm/timeline` still caps at 100 messages and has no cursor; 017d2 should show the most recent thread first and not imply the list is complete.
 - Draft edits are audited with lengths only, so the audit log cannot show what changed. If the owner needs a before/after diff, that is a separate decision because the text is customer data.
+- The inbox has no "ask customer" button. Creating a clarifying draft still goes through `POST /inquiries/{id}/clarify` (CRM_WRITE, approval-gated); adding that action to the inbox needs an owner decision about where it appears and what it drafts.
+- The thread list shows short conversation ids, channels and message previews. If staff need customer names in the inbox, that is a CRM data decision — contact values are deliberately not added to the list.
+- `/crm/timeline` has no cursor and caps at 100 messages for the list and 50 for the selected thread. A longer conversation is silently truncated; add pagination before this is used with real volume.
+- The inbox does not auto-refresh. A new inbound message or a draft created elsewhere needs a reload; consider a refresh control in 017e if API load is acceptable.
+- Radio/checkbox bulk-approve and ask-customer actions from APR-2 are not built. 017e's full e2e covers approve/reject/escalate; edit-in-place now covers drafts only.
