@@ -147,3 +147,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - `/crm/timeline` has no cursor and caps at 100 messages for the list and 50 for the selected thread. A longer conversation is silently truncated; add pagination before this is used with real volume.
 - The inbox does not auto-refresh. A new inbound message or a draft created elsewhere needs a reload; consider a refresh control in 017e if API load is acceptable.
 - Radio/checkbox bulk-approve and ask-customer actions from APR-2 are not built. 017e's full e2e covers approve/reject/escalate; edit-in-place now covers drafts only.
+- Lighthouse 100 was measured on login, `/approvals` and `/controls` with the API unreachable, so those were the fail-closed screens. Re-run the measurement once 017e2's mock API can render populated screens; the axe-core CI gate already covers both states structurally.
+- The kill-switch panel shows raw flag keys (e.g. `portal_automation`) and the API's source strings, not owner-written descriptions. If staff need plain-language labels, the owner should write them into config rather than the dashboard inventing them.
+- `axe-core` is now an explicit MIT dev dependency; Lighthouse was run once via `npx` and is deliberately not a committed dependency or CI step.
+- Operator-held switches are read-only in the panel. Changing them requires a deployment-environment change, which is outside this dashboard.

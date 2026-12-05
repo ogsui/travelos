@@ -14,3 +14,14 @@ export type BoundSaveAction = (
 ) => Promise<SaveState>;
 
 export const INITIAL_SAVE_STATE: SaveState = { status: "idle" };
+
+export type FlagState = SaveState;
+
+export type BoundFlagAction = (
+  key: string,
+  enabled: boolean,
+  state: FlagState,
+  formData: FormData,
+) => Promise<FlagState>;
+
+export const INITIAL_FLAG_STATE: FlagState = { status: "idle" };

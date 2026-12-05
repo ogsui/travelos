@@ -869,6 +869,12 @@ inbox. It has one verb: nobody can claim, reassign or close a task through it.
 - `lib/inbox.test.ts` pins id/preview formatting, thread grouping, draft mapping, the three request URLs, missing-thread behaviour, failure paths and the PATCH body. `components/inbox.test.tsx` pins the thread list, selected messages, editable/read-only drafts and honest empty states; `components/draft-editor.test.tsx` pins the save button, the "does not send" note and text preservation after a refusal. Playwright adds an unauthenticated `/inbox` redirect, and the temporary full-stack smoke drove a real browser through sign-in → thread → draft edit, then confirmed the saved text via the API.
 - `lib/api.ts` now permits `PATCH` in the server-only client.
 
+## Kill-switch panel and accessibility (task 017e1)
+`/controls` lists every `GET /admin/flags` row with its effective state and source. The `operator_kill_switch` source is read-only with an explanation; `default` means no owner decision has been recorded and the capability stays off. The nav link is rendered from the server session role (owner/admin only), and only the owner gets toggle buttons — `FLAGS_WRITE` is a locked owner-only permission. Toggling uses a server action calling `PUT /admin/flags/{key}` and never sends a message or spends money; a successful change redirects to `/controls?saved=…`.
+
+- `lib/flags.test.ts` pins the state/source mapping, the bearer token, the list URL and the PUT body; `components/controls.test.tsx` pins owner vs non-owner controls, locked switches, empty state and refusal handling.
+- `e2e/a11y.spec.ts` injects `axe-core` (an explicit MIT dev dependency) into login, shell, queue, inbox, review and controls and asserts no serious or critical violations on mobile and desktop. This is a CI gate; a one-off Lighthouse 12 accessibility run on login, `/approvals` and `/controls` scored **100** on each. Those screens were measured in their fail-closed state because the smoke API is not part of this slice; 017e2 will measure the data-filled screens with its mock API.
+
 ## Suggested gates (tune with real data)
 | Gate | Criterion |
 |---|---|

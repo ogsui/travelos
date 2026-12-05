@@ -26,7 +26,8 @@ Owner-approved 5-slice split (one commit each, full verification each time).
 | 017c2 | Review screen at `/approvals/[id]` with approve/reject and reason; edit deferred to 017d | delivered |
 | 017d1 | Draft read + guarded edit API (`GET /drafts`, `PATCH /drafts/{id}`, conversation timeline filter) | delivered |
 | 017d2 | Inbox screen with conversation view and edit-in-place drafts | delivered |
-| 017e | Owner kill-switch panel, accessibility/Lighthouse pass, full approve/edit/reject/escalate e2e | next |
+| 017e1 | Owner kill-switch panel + axe accessibility gate and Lighthouse measurement | delivered |
+| 017e2 | Full approve/edit/reject/escalate e2e with a committed mock API | next |
 
 ## Acceptance criteria
 - Playwright e2e: approve, edit, reject, escalate.

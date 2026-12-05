@@ -5,9 +5,11 @@ import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import type { LoginState } from "@/lib/auth";
 import type { DecisionState } from "@/lib/decision";
+import { setFlag } from "@/lib/flags";
 import { updateDraft } from "@/lib/inbox";
 import { submitDecision } from "@/lib/review";
 import type { SaveState } from "@/lib/save";
+import type { FlagState } from "@/lib/save";
 import { clearSession, getSessionToken, login, logout, storeSession } from "@/lib/session";
 
 const GENERIC_ERROR = "Something went wrong. Try again.";
@@ -152,6 +154,38 @@ export async function saveDraftAction(
     return saveFailure(error);
   }
   redirect(`/inbox?saved=${encodeURIComponent(id)}`);
+}
+
+function flagFailure(error: unknown): FlagState {
+  if (!(error instanceof ApiError)) {
+    return { status: "error", message: GENERIC_ERROR };
+  }
+  const messages: Record<string, string> = {
+    unknown_kill_switch: "That switch is not known to the API.",
+    permission_denied: "Your role cannot change kill switches.",
+    api_unavailable: UNAVAILABLE_ERROR,
+    api_not_configured: UNAVAILABLE_ERROR,
+  };
+  const known = Object.hasOwn(messages, error.code) ? messages[error.code] : undefined;
+  return { status: "error", message: known ?? `The API refused the change (${error.code}).` };
+}
+
+export async function setFlagAction(
+  key: string,
+  enabled: boolean,
+  _previous: FlagState,
+  _formData: FormData,
+): Promise<FlagState> {
+  const token = await getSessionToken();
+  if (!token) {
+    redirect("/login");
+  }
+  try {
+    await setFlag(token, key, enabled);
+  } catch (error) {
+    return flagFailure(error);
+  }
+  redirect(`/controls?saved=${encodeURIComponent(key)}`);
 }
 
 export async function logoutAction(): Promise<void> {

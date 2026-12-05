@@ -55,7 +55,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         </div>
       </header>
 
-      <AppNav />
+      <AppNav role={user.role} />
 
       <main className="app-main" id="main">
         {children}

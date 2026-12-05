@@ -9,13 +9,18 @@ const ITEMS = [
   { href: "/inbox", label: "Inbox" },
 ];
 
-export function AppNav() {
+const CONTROL_ROLES = new Set(["owner", "admin"]);
+
+export function AppNav({ role }: { role: string }) {
   const pathname = usePathname();
+  const items = CONTROL_ROLES.has(role)
+    ? [...ITEMS, { href: "/controls", label: "Controls" }]
+    : ITEMS;
 
   return (
     <nav aria-label="Main" className="app-nav">
       <ul>
-        {ITEMS.map((item) => {
+        {items.map((item) => {
           const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
           return (
             <li key={item.href}>

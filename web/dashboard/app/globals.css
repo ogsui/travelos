@@ -656,6 +656,31 @@ code {
   margin-top: 0.75rem;
 }
 
+/* Kill switches */
+
+.flag-list {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.flag-row {
+  padding: 1rem;
+}
+
+.flag-row h2 {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.95rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.flag-form {
+  margin-top: 0.25rem;
+}
+
 @media (max-width: 30rem) {
   main {
     padding-top: 2.5rem;

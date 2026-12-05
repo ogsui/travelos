@@ -37,6 +37,12 @@ test.describe("dashboard sign in", () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
+  test("protects the controls route as well", async ({ page }) => {
+    await page.goto("/controls");
+
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
   test("fails closed when the API cannot be reached", async ({ page, context }) => {
     // A session cookie exists, but the API is down: the dashboard must show no
     // data at all rather than an empty or stale shell.
