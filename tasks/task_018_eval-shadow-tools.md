@@ -14,6 +14,15 @@ Phase 2 · Depends on: 010, 013, 015, 016 · Requirements: APR-4
 - Shadow comparator: import staff quotes (CSV/Excel), diff vs system quotes (price, components, time taken), weekly report generator.
 - End-to-end 'replay an inquiry' CLI: inquiry -> quote PDF on synthetic data (this is the owner DEMO).
 
+## Slices
+Owner-approved split (one commit each, full verification each time).
+
+| Slice | Scope | State |
+|---|---|---|
+| 018a | Unified eval runner, stored results per prompt version, CI gate table | delivered |
+| 018b | Replay CLI: 20 synthetic inquiries to quote PDFs with synthetic presentation config | next |
+| 018c | Shadow comparator: staff quote CSV import, diff report, weekly summary | pending |
+
 ## Acceptance criteria
 - Eval report prints the gate table from docs/08.
 - Replay of 20 synthetic inquiries completes end to end.

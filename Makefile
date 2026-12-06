@@ -46,8 +46,9 @@ typecheck: ## Run mypy in strict mode
 
 check: lint typecheck test ## The gate: lint + typecheck + tests
 
-eval: ## Run LLM/quality evaluations (task 018 expands this)
+eval: ## Run LLM/quality evals and the unified gate report
 	$(PYTHON) -m pytest tests/eval -m eval
+	$(PYTHON) -m travelos.eval.runner
 
 eval-inquiry: ## Run the inquiry-parser eval (fake plumbing; add MODE/args for provider)
 	$(PYTHON) -m travelos.inquiry.eval --mode fake

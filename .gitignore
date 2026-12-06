@@ -45,6 +45,9 @@ exports/
 data/private/
 data/raw/
 
+# Generated eval runs are local/CI artefacts; committed baselines stay tracked.
+data/eval/results/runs/
+
 # Editors and OS
 .idea/
 .vscode/

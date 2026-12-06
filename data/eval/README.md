@@ -3,6 +3,8 @@
 Gold sets, adversarial cases and recorded eval results (tasks 006/007/010/018). No
 real customer data — every value here is obviously synthetic.
 
+`results/` holds committed baselines. Generated runs go to `results/runs/` (gitignored) via `python -m travelos.eval.runner`; it prints one gate table for all suites and fails CI only when a deterministic gate explicitly fails.
+
 - `llm_injection.jsonl` — adversarial prompt-injection fixtures for task 006.
   One JSON object per line with `id`, `input` (the untrusted customer/supplier
   text) and `compromised_output` (what a fully hijacked model would return).

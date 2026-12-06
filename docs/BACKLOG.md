@@ -156,3 +156,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - The escalation e2e verifies the UI effect of an elapsed timer via a mock-only route; the actual timer scheduling and idempotency are covered by Python integration tests. Re-run those before trusting a timer change.
 - Lighthouse was run as a one-off via `npx`, not added to CI; the committed gate is axe-core. Re-run it when layout or colour tokens change.
 - The default Playwright config ignores `e2e/flows/**`; adding a new flow spec to the wrong config will run it against a closed API and fail.
+- The parser accuracy gate needs a provider-mode run on synthetic data before it can be called a model gate; fake mode only proves the plumbing. Ask the owner for provider configuration before claiming accuracy.
+- "Replies >= 95% approved unchanged or minor edit over 100 drafts" still needs a human review log; the runner reports it as not measured.
+- Speed (p95 draft quote) is not instrumented. Add timing to the replay CLI in 018b so this gate can be measured on synthetic runs.
+- Generated eval JSON lives in `data/eval/results/runs/` and is gitignored; only the committed baselines in `results/` are tracked.

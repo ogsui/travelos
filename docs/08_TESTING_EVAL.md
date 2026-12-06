@@ -883,6 +883,12 @@ Two Playwright configs keep the fail-closed checks separate from the data-filled
 - "Edit" in this suite means draft editing. Quote-approval edit remains deliberately absent per the owner's 017c2 decision, so it would bypass the 016 override and revision flow.
 - Lighthouse 12 accessibility scored **100** on populated `/approvals` and `/inbox` as well as the fail-closed screens; the axe gate covers both states in CI.
 
+## Unified eval runner (task 018a)
+`python -m travelos.eval.runner` (or `make eval`) runs the deterministic synthetic evals, prints the gate table from the "Suggested gates" section below and writes a timestamped report per prompt version to `data/eval/results/runs/` (gitignored; committed baselines are untouched). CI runs the same command as an "Eval gates" step and fails on an explicit `FAIL`.
+
+- Measured gates: Packages (component match and problem accuracy), Sales replies (deterministic promises/handoff/injection) and the Injection suite (parser payload containment). Parser required-field accuracy in fake mode is deliberately reported as `not measured`: the fake provider echoes the gold answer and proves plumbing, not model quality. Pricing, human reply review, speed and reliability are named with their real sources and reported as `not measured` rather than quietly passed.
+- `tests/unit/test_eval_runner.py` pins the gate table rendering, the versioned result files, the real gold-set measurements, and the CI exit code (1 only on an explicit failure).
+
 ## Suggested gates (tune with real data)
 | Gate | Criterion |
 |---|---|

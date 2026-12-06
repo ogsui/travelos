@@ -44,6 +44,9 @@ jobs:
       - name: Test
         run: pytest --cov=travelos --cov-report=term-missing --cov-fail-under=80
 
+      - name: Eval gates
+        run: python -m travelos.eval.runner
+
   web:
     name: dashboard
     runs-on: ubuntu-latest
