@@ -9,7 +9,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:flows": "playwright test --config playwright.flows.config.ts"
   },
   "dependencies": {
     "next": "^16.4.3",

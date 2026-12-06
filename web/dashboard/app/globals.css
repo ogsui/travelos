@@ -459,7 +459,7 @@ code {
 .pill {
   background: #e7e2d5;
   border-radius: 999px;
-  color: var(--muted);
+  color: var(--ink);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -479,7 +479,7 @@ code {
 
 .pill-low {
   background: #eef0e9;
-  color: var(--muted);
+  color: var(--ink);
 }
 
 .queue-title {
@@ -503,6 +503,13 @@ code {
 .queue-empty {
   color: var(--muted);
   margin: 0;
+}
+
+.queue-link {
+  display: inline-block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-top: 0.35rem;
 }
 
 /* Review screen */

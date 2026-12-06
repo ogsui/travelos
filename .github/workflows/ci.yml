@@ -81,6 +81,9 @@ jobs:
           npx playwright install --with-deps chromium
           npm run e2e
 
+      - name: Full workflow browser tests
+        run: npm run e2e:flows
+
   secrets:
     name: secret scan
     runs-on: ubuntu-latest

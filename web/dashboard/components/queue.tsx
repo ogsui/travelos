@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import type { ApprovalItem, TaskItem } from "@/lib/queue";
 
 const KNOWN_PRIORITIES = new Set(["low", "normal", "high", "urgent"]);
@@ -29,6 +31,13 @@ export function ApprovalQueue({ items }: { items: ApprovalItem[] }) {
               </div>
               <p className="queue-subject">{item.subject}</p>
               <p className="queue-meta">{item.requested}</p>
+              <Link
+                aria-label={`Review approval ${item.id}`}
+                className="queue-link"
+                href={`/approvals/${item.id}`}
+              >
+                Review
+              </Link>
             </li>
           ))}
         </ul>

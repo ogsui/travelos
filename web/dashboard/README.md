@@ -18,10 +18,11 @@ npm run typecheck
 npm run build
 npx playwright install chromium   # once per machine
 npm run e2e        # starts its own dev server on :3100
+npm run e2e:flows  # full workflows against the mock API on :3103/:3200
 ```
 
 `make web-check` runs lint + unit tests + typecheck + build; `make web-e2e` runs
-the browser suite. The Playwright config uses port 3100 so a dev server already
+the fail-closed browser suite and `make web-e2e-flows` the full workflow suite. The Playwright config uses port 3100 so a dev server already
 running on 3000 is never mistaken for the app under test.
 
 ## Configuration

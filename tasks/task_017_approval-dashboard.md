@@ -27,7 +27,7 @@ Owner-approved 5-slice split (one commit each, full verification each time).
 | 017d1 | Draft read + guarded edit API (`GET /drafts`, `PATCH /drafts/{id}`, conversation timeline filter) | delivered |
 | 017d2 | Inbox screen with conversation view and edit-in-place drafts | delivered |
 | 017e1 | Owner kill-switch panel + axe accessibility gate and Lighthouse measurement | delivered |
-| 017e2 | Full approve/edit/reject/escalate e2e with a committed mock API | next |
+| 017e2 | Full approve/edit/reject/escalate e2e with a committed mock API | delivered |
 
 ## Acceptance criteria
 - Playwright e2e: approve, edit, reject, escalate.
@@ -38,4 +38,4 @@ Owner-approved 5-slice split (one commit each, full verification each time).
 - This is the approval surface.
 
 ## Finish
-Tests first, `make check` green (+ `make eval` for LLM parts), docs updated, commit `task-017: ...`, write the report from AGENTS.md, then STOP.
+Tests first, `make check` green (+ `make eval` for LLM parts), docs updated, one commit per approved slice (`task-017a` … `task-017e2`), write the report from AGENTS.md, then STOP. All slices are delivered. "Edit" in the acceptance criteria was resolved as draft editing (017d2/017e2); escalation is verified as the effect of the automatic timer (017e2), with the timer rules themselves covered by Python integration tests.

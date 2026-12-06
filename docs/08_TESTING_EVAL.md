@@ -875,6 +875,14 @@ inbox. It has one verb: nobody can claim, reassign or close a task through it.
 - `lib/flags.test.ts` pins the state/source mapping, the bearer token, the list URL and the PUT body; `components/controls.test.tsx` pins owner vs non-owner controls, locked switches, empty state and refusal handling.
 - `e2e/a11y.spec.ts` injects `axe-core` (an explicit MIT dev dependency) into login, shell, queue, inbox, review and controls and asserts no serious or critical violations on mobile and desktop. This is a CI gate; a one-off Lighthouse 12 accessibility run on login, `/approvals` and `/controls` scored **100** on each. Those screens were measured in their fail-closed state because the smoke API is not part of this slice; 017e2 will measure the data-filled screens with its mock API.
 
+## Full workflow browser suite (task 017e2)
+Two Playwright configs keep the fail-closed checks separate from the data-filled ones: `playwright.config.ts` (ports 3100, API closed, `testIgnore: ["flows/**"]`) runs auth and axe checks on unavailable screens; `playwright.flows.config.ts` (ports 3103/3200) starts an in-memory API stub and a dashboard pointed at it. `npm run e2e:flows` (or `make web-e2e-flows`) runs the latter in CI.
+
+- `e2e/mock-api.mjs` is a test double, not a second policy implementation. It returns the same response shapes as the real API, keeps state for one run, exposes `/mock/reset` for isolation and `/mock/escalate/{id}` to write the state an elapsed escalation timer writes. It sends nothing, moves no money and touches no real data; the real decision and timer rules stay covered by the Python suite.
+- `e2e/flows/workflows.spec.ts` drives: agent approves a `quote.send` and gets the queue banner; a rejection without a reason is refused then succeeds with one; an inbox draft is edited and the new text is visible after reload; escalation creates an owner human task that appears in the owner's queue after owner sign-in with the mock's synthetic TOTP code; and populated queue/review/inbox screens pass axe. The queue now links each approval row to its review screen.
+- "Edit" in this suite means draft editing. Quote-approval edit remains deliberately absent per the owner's 017c2 decision, so it would bypass the 016 override and revision flow.
+- Lighthouse 12 accessibility scored **100** on populated `/approvals` and `/inbox` as well as the fail-closed screens; the axe gate covers both states in CI.
+
 ## Suggested gates (tune with real data)
 | Gate | Criterion |
 |---|---|

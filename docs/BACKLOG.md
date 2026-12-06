@@ -151,3 +151,8 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - The kill-switch panel shows raw flag keys (e.g. `portal_automation`) and the API's source strings, not owner-written descriptions. If staff need plain-language labels, the owner should write them into config rather than the dashboard inventing them.
 - `axe-core` is now an explicit MIT dev dependency; Lighthouse was run once via `npx` and is deliberately not a committed dependency or CI step.
 - Operator-held switches are read-only in the panel. Changing them requires a deployment-environment change, which is outside this dashboard.
+- The mock API deliberately does not implement four-eyes, auto-approval thresholds, consent or sending. Do not use it to validate policy; the Python suite owns that. If a flow needs a new policy state, add it as a fixture effect and document it.
+- Owner sign-in in the flows suite uses a synthetic TOTP code (`123456`) served by the stub. It is not a real authenticator secret and never touches production auth.
+- The escalation e2e verifies the UI effect of an elapsed timer via a mock-only route; the actual timer scheduling and idempotency are covered by Python integration tests. Re-run those before trusting a timer change.
+- Lighthouse was run as a one-off via `npx`, not added to CI; the committed gate is axe-core. Re-run it when layout or colour tokens change.
+- The default Playwright config ignores `e2e/flows/**`; adding a new flow spec to the wrong config will run it against a closed API and fail.
