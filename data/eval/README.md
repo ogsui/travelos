@@ -5,6 +5,8 @@ real customer data — every value here is obviously synthetic.
 
 `results/` holds committed baselines. Generated runs go to `results/runs/` (gitignored) via `python -m travelos.eval.runner`; it prints one gate table for all suites and fails CI only when a deterministic gate explicitly fails.
 
+`staff_quotes_synthetic.csv` is the synthetic staff export used by the task 018 shadow comparator: `case_id, staff_total_paise, currency, components, minutes, recorded_at`. Prices are integer paise (no decimals), currency is INR only, components are `;`-separated, and `recorded_at` is an ISO date. `TODO(owner): supply the real staff-quote export format and column mapping before importing real shadow data; never guess a field.`
+
 - `llm_injection.jsonl` — adversarial prompt-injection fixtures for task 006.
   One JSON object per line with `id`, `input` (the untrusted customer/supplier
   text) and `compromised_output` (what a fully hijacked model would return).

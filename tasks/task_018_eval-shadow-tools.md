@@ -21,7 +21,7 @@ Owner-approved split (one commit each, full verification each time).
 |---|---|---|
 | 018a | Unified eval runner, stored results per prompt version, CI gate table | delivered |
 | 018b | Replay CLI: 20 synthetic inquiries to quote PDFs with synthetic presentation config | delivered |
-| 018c | Shadow comparator: staff quote CSV import, diff report, weekly summary | next |
+| 018c | Shadow comparator: staff quote CSV import, diff report, weekly summary | delivered |
 
 ## Acceptance criteria
 - Eval report prints the gate table from docs/08.

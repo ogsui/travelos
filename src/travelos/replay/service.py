@@ -86,6 +86,7 @@ class ReplayOutcome:
     seconds: float
     status: str
     error: str | None
+    components: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -98,6 +99,7 @@ class ReplayOutcome:
             "seconds": round(self.seconds, 4),
             "status": self.status,
             "error": self.error,
+            "components": list(self.components),
         }
 
 
@@ -387,6 +389,15 @@ def replay(
                     seconds=time.perf_counter() - started,
                     status="ok",
                     error=None,
+                    components=tuple(
+                        sorted(
+                            {
+                                component.component_type.value
+                                for day in build.itinerary.days
+                                for component in day.components
+                            }
+                        )
+                    ),
                 )
             )
         except Exception as exc:  # one bad synthetic case must not hide the others

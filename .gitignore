@@ -48,6 +48,7 @@ data/raw/
 # Generated eval runs are local/CI artefacts; committed baselines stay tracked.
 data/eval/results/runs/
 data/replay/
+data/shadow/
 
 # Editors and OS
 .idea/

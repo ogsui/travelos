@@ -895,6 +895,11 @@ Two Playwright configs keep the fail-closed checks separate from the data-filled
 - `tests/integration/test_replay.py` pins case selection, 20 end-to-end quote/PDF outcomes with a fake renderer, the CLI report and the refusal to run outside test mode. The real PDF path was verified separately: **20/20 PDFs**, `%PDF-1.4`, ~60 KB each, **p95 = 1.9065 s** (the docs/08 speed gate is < 10 min). This timing is now measurable for the gate table.
 - The replay's margins, tax rows and brand text are synthetic engineering values, never owner policy; the real `config/business_rules.yaml` stays NEEDS_CONFIG.
 
+## Shadow comparator (task 018c)
+`python -m travelos.shadow.cli --replay-report <report.json> --output-dir <dir>` (or `make shadow`) diffs a synthetic staff quote CSV against a replay report. The CSV schema is documented in `data/eval/README.md`; real staff export formats are `TODO(owner)` and must not be guessed. The comparator is pure deterministic code: integer paise deltas and basis points, component set differences, and time saved from the recorded seconds. No tolerance is assumed by default — deltas are reported and the tolerance gate stays unmeasured until the owner supplies `--tolerance-paise`. The outputs (`comparison_report.json`, `weekly_report.md`, gitignored under `data/shadow/`) are always marked `pending_human_review`; nothing is approved or sent.
+
+- `tests/unit/test_shadow_comparator.py` pins strict CSV validation (integer paise only, INR only, exact columns, duplicate rejection), replay-outcome parsing, delta/component/time calculations and the human-review status.
+
 ## Suggested gates (tune with real data)
 | Gate | Criterion |
 |---|---|

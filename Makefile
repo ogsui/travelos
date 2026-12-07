@@ -4,7 +4,7 @@ COMPOSE ?= docker compose
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down build logs seed test test-unit test-integration lint format typecheck check eval eval-inquiry eval-sales web-install web-check web-e2e web-e2e-flows replay
+.PHONY: help up down build logs seed test test-unit test-integration lint format typecheck check eval eval-inquiry eval-sales web-install web-check web-e2e web-e2e-flows replay shadow
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -55,6 +55,9 @@ eval-inquiry: ## Run the inquiry-parser eval (fake plumbing; add MODE/args for p
 
 replay: ## Replay 20 synthetic inquiries into PDFs (test mode, synthetic config)
 	$(PYTHON) -m travelos.replay.cli --count 20 --output-dir data/replay
+
+shadow: ## Compare synthetic staff quotes with a replay report (human review pending)
+	$(PYTHON) -m travelos.shadow.cli --replay-report data/replay/replay_report.json --output-dir data/shadow
 
 eval-sales: ## Run the sales-reply rubric and injection eval (deterministic)
 	$(PYTHON) -m travelos.conversation.eval

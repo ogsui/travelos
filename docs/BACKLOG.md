@@ -165,3 +165,8 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - The Chromium PDF engine needs the dashboard's `node_modules` and Playwright browser; use the WeasyPrint engine on hosts with GTK libraries. Neither engine is used outside `MODE=test`.
 - p95 from the demo (1.9065 s on 20 synthetic cases) is a local measurement, not a service-level claim; re-measure on the target hardware before treating the speed gate as met.
 - The replay uses fixed synthetic offers rather than the real supplier simulator scenarios; supplier failure-injection behaviour stays covered by the integration suite.
+- The staff CSV schema is synthetic and owned by this repo. `TODO(owner): supply the real staff-quote export format and column mapping before importing real shadow data.` Do not guess columns or accept floats.
+- No price tolerance is configured. The owner must supply one before the "staff price within tolerance on >= 80% of shadow cases" gate can be claimed; the comparator reports deltas and basis points in the meantime.
+- Weekly reports are grouped by ISO week from the recorded_at column, not from when the report was generated. Multi-week exports are supported; the committed fixture spans two weeks.
+- The comparator never writes back to quotes or approvals and never sends. The human review step is not automated.
+- Component comparison normalizes to lower-case sets, so repeated or reordered lines are treated as a match. If staff component labels need semantic mapping, that mapping must be owner-supplied.
