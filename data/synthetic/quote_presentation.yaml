@@ -1,0 +1,23 @@
+# Synthetic presentation fixture for the task 018 replay demo.
+# Every value below is obviously fake and exists only so the renderer can be
+# exercised end to end. Never use this file for a customer quote: real brand,
+# legal terms and GSTIN require owner/accountant approval (NEEDS_CONFIG).
+quote_presentation:
+  timezone: Asia/Kolkata
+  brand:
+    display_name: Synthetic Travel
+    legal_name: Synthetic Travel Private Limited
+    registered_address: 1 Test Road, Panaji, Goa 403001
+    gstin: 27AAAAA0000A1Z5
+    logo_path: assets/logo.png
+    primary_color: "#123456"
+    support_email: help@example.test
+    support_phone: "+91 90000 00000"
+  terms:
+    version: synthetic-v1
+    text: Synthetic terms for tests only.
+  payment_schedule:
+    - {label: Deposit, percent: 30, due: On booking}
+    - {label: Balance, percent: 70, due: 30 days before travel}
+  visa:
+    source_note: null

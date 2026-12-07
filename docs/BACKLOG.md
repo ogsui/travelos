@@ -160,3 +160,8 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - "Replies >= 95% approved unchanged or minor edit over 100 drafts" still needs a human review log; the runner reports it as not measured.
 - Speed (p95 draft quote) is not instrumented. Add timing to the replay CLI in 018b so this gate can be measured on synthetic runs.
 - Generated eval JSON lives in `data/eval/results/runs/` and is gitignored; only the committed baselines in `results/` are tracked.
+- The replay's synthetic pricing values are not owner policy and must never be copied into `config/business_rules.yaml`. Tax rates and margins still need accountant approval.
+- `quote_presentation.yaml` and its logo are hand-written synthetic fixtures, not generator output; the `manifest.json` checksums do not cover them.
+- The Chromium PDF engine needs the dashboard's `node_modules` and Playwright browser; use the WeasyPrint engine on hosts with GTK libraries. Neither engine is used outside `MODE=test`.
+- p95 from the demo (1.9065 s on 20 synthetic cases) is a local measurement, not a service-level claim; re-measure on the target hardware before treating the speed gate as met.
+- The replay uses fixed synthetic offers rather than the real supplier simulator scenarios; supplier failure-injection behaviour stays covered by the integration suite.

@@ -889,6 +889,12 @@ Two Playwright configs keep the fail-closed checks separate from the data-filled
 - Measured gates: Packages (component match and problem accuracy), Sales replies (deterministic promises/handoff/injection) and the Injection suite (parser payload containment). Parser required-field accuracy in fake mode is deliberately reported as `not measured`: the fake provider echoes the gold answer and proves plumbing, not model quality. Pricing, human reply review, speed and reliability are named with their real sources and reported as `not measured` rather than quietly passed.
 - `tests/unit/test_eval_runner.py` pins the gate table rendering, the versioned result files, the real gold-set measurements, and the CI exit code (1 only on an explicit failure).
 
+## Synthetic replay demo (task 018b)
+`python -m travelos.replay.cli --count 20 --output-dir <dir>` (or `make replay`) runs the first 20 complete synthetic inquiries through inquiry → requirement → package → stored price calculation → quote revision → rendered HTML → real PDF. It runs only in `MODE=test`, uses only committed synthetic fixtures (`data/synthetic/inquiries.jsonl`, `data/synthetic/quote_presentation.yaml`, fake pricing/tax rows), starts an embedded Postgres when no `--database-url` is given, and never sends anything. `--pdf-engine chromium` uses the already-installed Playwright Chromium to print the HTML to PDF; this is for hosts without WeasyPrint's native GTK libraries. Output (PDFs plus `replay_report.json`) is gitignored under `data/replay/` by default.
+
+- `tests/integration/test_replay.py` pins case selection, 20 end-to-end quote/PDF outcomes with a fake renderer, the CLI report and the refusal to run outside test mode. The real PDF path was verified separately: **20/20 PDFs**, `%PDF-1.4`, ~60 KB each, **p95 = 1.9065 s** (the docs/08 speed gate is < 10 min). This timing is now measurable for the gate table.
+- The replay's margins, tax rows and brand text are synthetic engineering values, never owner policy; the real `config/business_rules.yaml` stays NEEDS_CONFIG.
+
 ## Suggested gates (tune with real data)
 | Gate | Criterion |
 |---|---|
