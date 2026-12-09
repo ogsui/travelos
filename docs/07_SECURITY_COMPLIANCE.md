@@ -57,3 +57,6 @@
 - Kill switches for every outbound channel, scraper, ad account and social account.
 - Incident runbooks: wrong message sent, wrong price quoted, double booking, leaked data, supplier outage, WhatsApp number restricted, payment mismatch.
 - Access reviews quarterly; staff offboarding checklist.
+
+## Payment webhooks (task 019a)
+Gateway webhooks are verified with HMAC-SHA256 over the exact raw body and `hmac.compare_digest`; a missing secret or signature fails closed. Payloads are reduced to `event_id`, `gateway_ref`, `status` and `occurred_at` — no card or bank data is read or stored. Duplicate event ids are ignored, and an event older than the last applied one is recorded as `late` without regressing the link's status. A real provider needs owner-supplied official docs and sandbox keys; the mock gateway never contacts a network and never moves money.

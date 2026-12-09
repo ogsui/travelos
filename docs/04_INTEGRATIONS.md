@@ -19,7 +19,7 @@ Rule: for supplier and competitor price/inventory collection, use authorized por
 | Google Ads | AdsAdapter | Mock | Google Ads API | Developer token approval. |
 | Meta Ads | AdsAdapter | Mock | Meta Marketing API | |
 | Analytics/SEO data | AnalyticsAdapter | Fixtures | GA4, Search Console APIs | |
-| Payments | PaymentAdapter | MockGateway | Razorpay or Cashfree or PayU | Hosted payment links only; webhooks signed. |
+| Payments | PaymentAdapter | MockGateway | Razorpay or Cashfree or PayU | Hosted payment links only; webhooks signed. 019a implements the mock only; a real provider is `TODO(owner)` with official docs and sandbox keys. No card data is stored anywhere. |
 | Accounting | ExportAdapter | Local files | openpyxl (Excel), Tally XML/CSV, Zoho Books (optional) | Accountant defines formats. |
 | Visa info | VisaInfoAdapter | Static fixtures | Configured authoritative source (embassy pages/licensed API) | Human-verified; never LLM memory. |
 | Weather | WeatherAdapter | Fixtures | Open-Meteo | |

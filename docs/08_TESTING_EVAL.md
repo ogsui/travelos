@@ -923,3 +923,6 @@ Live mode with all actions at A1; real customers, limited scope (e.g. domestic f
 
 ## Go-live checklist
 Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DPDP/marketing setup · Backups restore-tested · Kill switches rehearsed · On-call plan · No-training LLM agreement in place · All LOCKED actions verified · Staff trained · Customer-facing disclosures (AI assistance, privacy notice) published.
+
+## Mock payment foundation (task 019a)
+`tests/unit/test_payment_adapter.py` pins the mock link (`payments.invalid`, no card data), HMAC verification over the exact body, allow-listed webhook statuses, and a schema scan that rejects card/PAN/CVV-style column names. `tests/integration/test_payments.py` seeds real quotes and covers exact-paise instalment validation, audited schedule creation, approval-gated links (pending vs auto with a test double), and duplicate/late/out-of-order webhook handling with no state regression. No gateway is contacted and no money moves.

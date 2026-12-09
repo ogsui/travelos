@@ -16,6 +16,14 @@ Phase 3 · Depends on: 004, 005, 016 · Requirements: PAY-1, PAY-2, PAY-3, PAY-4
 - Payment schedules/instalments; signed webhooks; idempotent recording; daily reconciliation job.
 - Reminder cadence from approved templates; refund requests recorded and later marked executed by a human.
 
+## Slices
+Owner-approved split (one commit each, full verification each time).
+
+| Slice | Scope | State |
+|---|---|---|
+| 019a | Schema, PaymentAdapter + MockGateway, instalments, approval-gated links, signed/idempotent webhooks | delivered |
+| 019b | Reconciliation human tasks, reminder cadence, refund recording, API routes and docs | next |
+
 ## Acceptance criteria
 - Duplicate/late/out-of-order webhooks handled (tests).
 - No card data stored (test scans schema).

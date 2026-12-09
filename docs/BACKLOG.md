@@ -170,3 +170,8 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Weekly reports are grouped by ISO week from the recorded_at column, not from when the report was generated. Multi-week exports are supported; the committed fixture spans two weeks.
 - The comparator never writes back to quotes or approvals and never sends. The human review step is not automated.
 - Component comparison normalizes to lower-case sets, so repeated or reordered lines are treated as a match. If staff component labels need semantic mapping, that mapping must be owner-supplied.
+- Real gateway adapter remains blocked: owner must choose Razorpay / Cashfree / PayU, supply official docs and sandbox keys. No endpoints, fields or auth flows are guessed.
+- Approved reminder template names and language codes are still missing; 019b will use synthetic placeholders and record TODO(owner).
+- The webhook secret is currently passed to the service by the caller. The HTTP route and settings wiring arrive in 019b; outside test mode a missing secret must refuse the webhook.
+- No refund is executed by the system: 019b will record refund requests and let a human mark them executed.
+- The mock gateway's links are not deliverable to customers; no send path exists and none is planned for this task.
