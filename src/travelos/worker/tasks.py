@@ -128,6 +128,27 @@ def demote_autonomy() -> int:
     return len(demotions)
 
 
+@celery_app.task(name="travelos.payments.reconcile")  # type: ignore[untyped-decorator]
+def reconcile_payments() -> int:
+    """Daily: flag stale links and unexecuted refunds as human tasks."""
+
+    from travelos.payments.service import PaymentService
+
+    with session_scope(get_session_factory()) as db:
+        report = PaymentService(db).reconcile()
+    return len(report.task_ids)
+
+
+@celery_app.task(name="travelos.payments.reminders")  # type: ignore[untyped-decorator]
+def payment_reminders() -> int:
+    """Daily: create human tasks for due instalments, never send a message."""
+
+    from travelos.payments.service import PaymentService
+
+    with session_scope(get_session_factory()) as db:
+        return PaymentService(db).reminders()
+
+
 # One handler for all timer events. Approval timers are handled; a timer owned
 # by another module raises and is dead-lettered until that module registers its
 # own route, so no signal is silently dropped.

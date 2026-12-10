@@ -22,7 +22,7 @@ Owner-approved split (one commit each, full verification each time).
 | Slice | Scope | State |
 |---|---|---|
 | 019a | Schema, PaymentAdapter + MockGateway, instalments, approval-gated links, signed/idempotent webhooks | delivered |
-| 019b | Reconciliation human tasks, reminder cadence, refund recording, API routes and docs | next |
+| 019b | Reconciliation human tasks, reminder cadence, refund recording, API routes and docs | delivered |
 
 ## Acceptance criteria
 - Duplicate/late/out-of-order webhooks handled (tests).

@@ -19,6 +19,7 @@ from travelos.approval.errors import ApprovalError
 from travelos.approval.service import ApprovalService
 from travelos.core.audit import Actor, AuditWriter
 from travelos.core.db import DEFAULT_TENANT_ID
+from travelos.core.models import HumanTask
 from travelos.payments.adapter import MockGateway, verify_signature
 from travelos.payments.models import (
     EventDecision,
@@ -26,11 +27,30 @@ from travelos.payments.models import (
     PaymentEvent,
     PaymentLink,
     PaymentSchedule,
+    RefundRequest,
+    RefundStatus,
     ScheduleStatus,
 )
 from travelos.quotes.store import QuoteStore
 
 _APPROVAL_ACTION = "payment.create_link"
+
+
+@dataclass(frozen=True, slots=True)
+class ReconciliationReport:
+    stale_links: int
+    pending_refunds: int
+    task_ids: tuple[UUID, ...]
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "stale_links": self.stale_links,
+            "pending_refunds": self.pending_refunds,
+            "task_ids": [str(item) for item in self.task_ids],
+        }
+
+
+_REFUND_REASONS = frozenset({"customer_request", "duplicate_charge", "cancelled_trip"})
 
 
 class PaymentError(Exception):
@@ -319,6 +339,228 @@ class PaymentService:
         )
         return WebhookOutcome(link.id, event.event_id, decision, link.status)
 
+    # ------------------------------------------------------------------
+
+    def refund_request(self, refund_id: UUID) -> RefundRequest:
+        row = (
+            self._db.execute(
+                select(RefundRequest).where(
+                    RefundRequest.id == refund_id,
+                    RefundRequest.tenant_id == self._tenant_id,
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if row is None:
+            raise PaymentNotFoundError(str(refund_id))
+        return row
+
+    def request_refund(
+        self,
+        *,
+        link_id: UUID,
+        amount_paise: int,
+        reason_code: str,
+        requested_by: UUID,
+        now: datetime | None = None,
+    ) -> RefundRequest:
+        """Record a refund request. The refund itself is done by a human."""
+
+        link = self.link(link_id)
+        if link.status != LinkStatus.PAID.value:
+            raise PaymentValidationError("only a paid link can have a refund request")
+        if isinstance(amount_paise, bool) or not isinstance(amount_paise, int) or amount_paise <= 0:
+            raise PaymentValidationError("refund amount must be positive integer paise")
+        if reason_code not in _REFUND_REASONS:
+            raise PaymentValidationError("unknown refund reason code")
+        schedule = self.schedule(link.schedule_id)
+        if amount_paise > schedule.total_paise:
+            raise PaymentValidationError("refund exceeds the schedule total")
+        existing = (
+            self._db.execute(
+                select(RefundRequest).where(
+                    RefundRequest.tenant_id == self._tenant_id,
+                    RefundRequest.link_id == link_id,
+                    RefundRequest.status == RefundStatus.REQUESTED.value,
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if existing is not None:
+            raise PaymentValidationError("a refund is already requested for this link")
+        row = RefundRequest(
+            tenant_id=self._tenant_id,
+            link_id=link_id,
+            amount_paise=amount_paise,
+            currency=schedule.currency,
+            reason_code=reason_code,
+            status=RefundStatus.REQUESTED.value,
+            requested_by=requested_by,
+        )
+        self._db.add(row)
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="payment.refund.requested",
+            actor=Actor.user(requested_by),
+            subject_type="refund_request",
+            subject_id=row.id,
+            after={"link_id": str(link_id), "amount_paise": amount_paise, "reason": reason_code},
+        )
+        return row
+
+    def mark_refund_executed(
+        self, *, refund_id: UUID, executed_by: UUID, now: datetime | None = None
+    ) -> RefundRequest:
+        """Record that a human performed the refund outside TravelOS."""
+
+        row = self.refund_request(refund_id)
+        if row.status != RefundStatus.REQUESTED.value:
+            raise PaymentValidationError("this refund is already recorded as executed")
+        instant = now or datetime.now(UTC)
+        row.status = RefundStatus.EXECUTED.value
+        row.executed_by = executed_by
+        row.executed_at = instant
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="payment.refund.executed_recorded",
+            actor=Actor.user(executed_by),
+            subject_type="refund_request",
+            subject_id=row.id,
+            after={"link_id": str(row.link_id), "executed_at": instant.isoformat()},
+        )
+        return row
+
+    def _open_task(self, task_type: str, subject_id: UUID) -> bool:
+        return (
+            self._db.execute(
+                select(HumanTask.id).where(
+                    HumanTask.tenant_id == self._tenant_id,
+                    HumanTask.task_type == task_type,
+                    HumanTask.subject_id == subject_id,
+                    HumanTask.status.in_(("open", "in_progress")),
+                )
+            )
+            .scalars()
+            .first()
+            is not None
+        )
+
+    def _task(self, *, task_type: str, subject_id: UUID, title: str) -> UUID:
+        row = HumanTask(
+            tenant_id=self._tenant_id,
+            task_type=task_type,
+            subject_type="payment_link"
+            if task_type == "payment.reconciliation"
+            else "payment_schedule",
+            subject_id=subject_id,
+            title=title[:200],
+            assignee_role="accountant",
+            priority="normal",
+            status="open",
+        )
+        self._db.add(row)
+        self._db.flush()
+        return row.id
+
+    def reconcile(
+        self, *, now: datetime | None = None, lookback_hours: int = 24
+    ) -> ReconciliationReport:
+        """Flag stale links and unexecuted refunds for a human, idempotently."""
+
+        instant = now or datetime.now(UTC)
+        cutoff = instant - timedelta(hours=lookback_hours)
+        stale = list(
+            self._db.execute(
+                select(PaymentLink).where(
+                    PaymentLink.tenant_id == self._tenant_id,
+                    PaymentLink.status == LinkStatus.CREATED.value,
+                    PaymentLink.created_at < cutoff,
+                )
+            ).scalars()
+        )
+        refunds = list(
+            self._db.execute(
+                select(RefundRequest).where(
+                    RefundRequest.tenant_id == self._tenant_id,
+                    RefundRequest.status == RefundStatus.REQUESTED.value,
+                    RefundRequest.created_at < cutoff,
+                )
+            ).scalars()
+        )
+        task_ids: list[UUID] = []
+        for link in stale:
+            if self._open_task("payment.reconciliation", link.id):
+                continue
+            task_ids.append(
+                self._task(
+                    task_type="payment.reconciliation",
+                    subject_id=link.id,
+                    title=f"Payment link needs reconciliation: {link.gateway_ref}",
+                )
+            )
+        for refund in refunds:
+            if self._open_task("payment.refund_execution", refund.id):
+                continue
+            task_ids.append(
+                self._task(
+                    task_type="payment.refund_execution",
+                    subject_id=refund.id,
+                    title=f"Refund request awaiting human execution: {refund.id}",
+                )
+            )
+        self._audit.record(
+            self._db,
+            action="payment.reconciliation.run",
+            actor=Actor.system(),
+            after={
+                "stale_links": len(stale),
+                "pending_refunds": len(refunds),
+                "tasks": len(task_ids),
+            },
+        )
+        return ReconciliationReport(
+            stale_links=len(stale), pending_refunds=len(refunds), task_ids=tuple(task_ids)
+        )
+
+    def reminders(self, *, now: datetime | None = None) -> int:
+        """Create human tasks for due instalments; never send a reminder text."""
+
+        instant = now or datetime.now(UTC)
+        plans = list(
+            self._db.execute(
+                select(PaymentSchedule).where(
+                    PaymentSchedule.tenant_id == self._tenant_id,
+                    PaymentSchedule.status == ScheduleStatus.ACTIVE.value,
+                )
+            ).scalars()
+        )
+        created = 0
+        for plan in plans:
+            due = False
+            for item in plan.items:
+                raw = item.get("due_at")
+                if not isinstance(raw, str):
+                    continue
+                try:
+                    moment = datetime.fromisoformat(raw)
+                except ValueError:
+                    continue
+                if moment <= instant:
+                    due = True
+                    break
+            if due and not self._open_task("payment.reminder", plan.id):
+                self._task(
+                    task_type="payment.reminder",
+                    subject_id=plan.id,
+                    title=f"Payment reminder due for schedule {plan.id}",
+                )
+                created += 1
+        return created
+
 
 __all__ = [
     "PaymentError",
@@ -326,6 +568,7 @@ __all__ = [
     "PaymentPolicyError",
     "PaymentService",
     "PaymentValidationError",
+    "ReconciliationReport",
     "ScheduleItem",
     "WebhookOutcome",
 ]

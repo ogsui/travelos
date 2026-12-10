@@ -70,6 +70,11 @@ class PaymentLink(BaseTable):
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class RefundStatus(StrEnum):
+    REQUESTED = "requested"
+    EXECUTED = "executed"
+
+
 class PaymentEvent(BaseTable):
     __tablename__ = "payment_events"
 
@@ -81,11 +86,28 @@ class PaymentEvent(BaseTable):
     decision: Mapped[str] = mapped_column(String(20), nullable=False)
 
 
+class RefundRequest(BaseTable):
+    __tablename__ = "refund_requests"
+
+    link_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    amount_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    currency: Mapped[str] = mapped_column(CHAR(3), nullable=False)
+    reason_code: Mapped[str] = mapped_column(String(40), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default=RefundStatus.REQUESTED.value
+    )
+    requested_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    executed_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    executed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 __all__ = [
     "EventDecision",
     "LinkStatus",
     "PaymentEvent",
     "PaymentLink",
     "PaymentSchedule",
+    "RefundRequest",
+    "RefundStatus",
     "ScheduleStatus",
 ]

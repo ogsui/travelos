@@ -219,6 +219,10 @@ class Settings(BaseSettings):
     whatsapp_access_token: SecretStr | None = None
     whatsapp_api_base_url: str = "https://graph.facebook.com/v18.0"
 
+    # Webhook authentication for the mock payment adapter. Owner supplies the
+    # real secret before a gateway is enabled; an unset secret fails closed.
+    payment_webhook_secret: SecretStr | None = None
+
     @model_validator(mode="after")
     def _escalation_before_expiry(self) -> Settings:
         if self.approval_escalation_minutes >= self.approval_ttl_minutes:

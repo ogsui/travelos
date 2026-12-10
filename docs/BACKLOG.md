@@ -175,3 +175,8 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - The webhook secret is currently passed to the service by the caller. The HTTP route and settings wiring arrive in 019b; outside test mode a missing secret must refuse the webhook.
 - No refund is executed by the system: 019b will record refund requests and let a human mark them executed.
 - The mock gateway's links are not deliverable to customers; no send path exists and none is planned for this task.
+- Real gateway still blocked on owner choice, official docs and sandbox keys. The mock adapter and `.invalid` URLs are not deliverable to customers.
+- Approved reminder template names, categories and language codes remain missing; the reminder job deliberately creates human tasks instead of drafts or sends.
+- `PAYMENT_WEBHOOK_SECRET` is owner-supplied. Test mode fails closed with `503` when it is unset; shadow/live must never use the synthetic test secret.
+- The mock link has no amount in its URL and no customer contact data; if a real gateway is added, the adapter must keep that property and stay behind the same approval gate.
+- Reconciliation flags only stale created links and old requested refunds. Real reconciliation against gateway settlement reports needs the provider integration and an owner-approved mismatch policy.

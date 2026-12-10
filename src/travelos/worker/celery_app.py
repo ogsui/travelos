@@ -44,6 +44,14 @@ celery_app.conf.update(
             "task": "travelos.autonomy.demote",
             "schedule": crontab(hour=2, minute=30),
         },
+        "payment-reconciliation": {
+            "task": "travelos.payments.reconcile",
+            "schedule": crontab(hour=4, minute=0),
+        },
+        "payment-reminders": {
+            "task": "travelos.payments.reminders",
+            "schedule": crontab(hour=9, minute=0),
+        },
     },
 )
 

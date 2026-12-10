@@ -124,3 +124,6 @@ Meta Business verification + WhatsApp Business number and templates · Meta deve
 4. Where should inbound media be stored (bucket, retention, who can read it), and may attachments be downloaded automatically or only on operator action?
 5. Which authorized operator completes Meta OTP/MFA or review challenges, and what is the escalation path if the number is restricted?
 
+
+## Payment API (task 019b)
+`POST /payments/schedules`, `POST /payments/links`, `GET /payments/links/{id}`, `POST /payments/refunds`, `POST /payments/refunds/{id}/executed` and `GET /payments/refunds` require `BILLING_WRITE` for changes and `BILLING_READ` for reads. `POST /payments/webhook` is public but requires `X-Payment-Signature` (HMAC-SHA256 over the raw body) and `PAYMENT_WEBHOOK_SECRET`; an unset secret answers `503 payment_webhook_not_configured`. The mock gateway never contacts a network, and no endpoint sends a message or moves money.

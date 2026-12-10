@@ -926,3 +926,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Mock payment foundation (task 019a)
 `tests/unit/test_payment_adapter.py` pins the mock link (`payments.invalid`, no card data), HMAC verification over the exact body, allow-listed webhook statuses, and a schema scan that rejects card/PAN/CVV-style column names. `tests/integration/test_payments.py` seeds real quotes and covers exact-paise instalment validation, audited schedule creation, approval-gated links (pending vs auto with a test double), and duplicate/late/out-of-order webhook handling with no state regression. No gateway is contacted and no money moves.
+
+## Payment API and jobs (task 019b)
+`tests/integration/test_payments_api.py` drives the real app with synthetic users and a configured webhook secret: billing permissions on schedule/link/refund routes, HMAC failure and success on the public webhook, refund recorded then marked executed by a human, and idempotent reconciliation/reminder human tasks. `tests/integration/test_route_access.py` registers all payment routes and their anonymous probes. No gateway is contacted and no money moves.
