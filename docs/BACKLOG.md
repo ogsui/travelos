@@ -180,3 +180,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - `PAYMENT_WEBHOOK_SECRET` is owner-supplied. Test mode fails closed with `503` when it is unset; shadow/live must never use the synthetic test secret.
 - The mock link has no amount in its URL and no customer contact data; if a real gateway is added, the adapter must keep that property and stay behind the same approval gate.
 - Reconciliation flags only stale created links and old requested refunds. Real reconciliation against gateway settlement reports needs the provider integration and an owner-approved mismatch policy.
+- Real supplier hold/ticketing rules, idempotency-key formats and revalidation tolerance are still owner-supplied; the mock keys in tests are synthetic and the service has no default tolerance.
+- 020b still needs the API surface, partial-failure human tasks, booking references/tickets/vouchers and human-recorded supplier funding (`supplier_payments`).
+- No passenger/passport data is stored by this slice; validation against passport names, ages and fare types belongs with the real supplier/rules integration.
+- The fake supplier in tests is not a production adapter; a real provider must be built from official docs the owner supplies, with the same idempotency and LOCKED gates.

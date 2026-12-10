@@ -196,3 +196,6 @@ Migration `0022` adds `payment_schedules` (quote id, currency, integer `total_pa
 
 ## Payments (task 019b)
 Migration `0023` adds `refund_requests`: link id, positive integer `amount_paise`, a reason code, status (`requested`/`executed`), the requesting user and — only when a human marks it executed — the executing user and timestamp. The system never executes a refund; the executed row is a record of an action taken outside TravelOS. Daily worker tasks `travelos.payments.reconcile` (04:00) and `travelos.payments.reminders` (09:00) create `human_tasks` for stale mock links, unexecuted refund requests and due instalments. Task titles carry only ids and gateway references, never customer text. Reminder wording awaits owner-approved templates.
+
+## Bookings (task 020a)
+Migration `0024` adds `bookings` (quote/revision, supplier/offer, traveller count, exact paise + currency, workflow state, hold/booking refs, confirmation actor/time) and `booking_attempts` (one stored result per tenant/operation/idempotency key with a unique constraint). A retry with the same key returns the stored result without a second supplier call. The supplier is a mock/simulator in this slice; no real hold, ticket or supplier payment is made.

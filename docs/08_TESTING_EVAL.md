@@ -929,3 +929,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Payment API and jobs (task 019b)
 `tests/integration/test_payments_api.py` drives the real app with synthetic users and a configured webhook secret: billing permissions on schedule/link/refund routes, HMAC failure and success on the public webhook, refund recorded then marked executed by a human, and idempotent reconciliation/reminder human tasks. `tests/integration/test_route_access.py` registers all payment routes and their anonymous probes. No gateway is contacted and no money moves.
+
+## Booking orchestration core (task 020a)
+`tests/integration/test_booking.py` uses a counting fake supplier with idempotency-key deduplication and proves: ticketing is refused without a recorded human confirmation; revalidation fails closed without a tolerance, blocks and escalates large price moves (idempotently), and passes small ones; hold/ticket retries reuse the stored attempt result; and a simulated worker crash after supplier acceptance does not double-book. No real supplier is contacted.
