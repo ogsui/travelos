@@ -193,3 +193,8 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - 021b still needs proforma/tax invoices, receipts, credit notes, PDF rendering and the accountant approval workflow.
 - Tax filing remains A0: export only, no filing action in code.
 - No real tax rate is applied anywhere in this slice; `tax` ledger lines in tests are synthetic zeros/checks, not a filing calculation.
+- Real invoice layouts, brand/legal wording, numbering series, financial-year policy and accountant-approved tax tables are still owner-supplied; the fixture HTML is not a customer document.
+- Tax filing stays A0 and is never automated; an export adapter is a later task with accountant-defined formats.
+- The PDF fixture uses a fake renderer in tests; production rendering needs the optional WeasyPrint extra (or a Chromium helper) plus the approved layout.
+- Credit notes are recorded as drafts and need their own accountant approval before issue.
+- No customer-facing invoice has been sent or printed in this slice.

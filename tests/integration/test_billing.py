@@ -10,11 +10,11 @@ from uuid import UUID
 
 import pytest
 from quote_fixtures import make_quote_for, make_user
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.orm import Session, sessionmaker
 
-from travelos.billing.models import InvoiceSeries
+from travelos.billing.models import Invoice, InvoiceSeries
 from travelos.billing.service import (
     BillingConfigError,
     BillingService,
@@ -127,3 +127,48 @@ def test_database_trigger_blocks_raw_ledger_updates(db_factory: sessionmaker[Ses
             {"id": ledger_id},
         )
         db.commit()
+
+
+def test_invoice_issue_void_and_immutability(db: Session) -> None:
+    db.add(InvoiceSeries(tenant_id=DEFAULT_TENANT_ID, series=SERIES, financial_year=FY))
+    db.flush()
+    quote = make_quote_for(db, None)
+    user = make_user(db)
+    booking = seed_booking(db, quote.id)
+    calculation = PricingStore(db).get_calculation(
+        QuoteStore(db).load(quote.id).current.price_calculation_id
+    )
+    assert calculation is not None
+    price = calculation.outputs["customer_price"]["paise"]
+
+    target = BillingService(db)
+    invoice = target.create_invoice(
+        booking_id=booking.id,
+        kind="proforma",
+        lines=(LedgerLine("customer_receipt", price, "INR", "payment_link"),),
+        series=SERIES,
+        financial_year=FY,
+        requested_by=user.id,
+    )
+    assert invoice.number == 1
+    assert invoice.status == "draft"
+
+    assert target.submit_invoice(invoice.id, requested_by=user.id).status == "pending_accountant"
+    issued = target.issue_invoice(invoice.id, accountant_id=user.id)
+    assert issued.status == "issued"
+    assert issued.accountant_id == user.id
+    assert issued.issued_at is not None
+
+    pdf = target.render_invoice(invoice.id, renderer=lambda _html: b"%PDF-1.4 fixture")
+    assert pdf.startswith(b"%PDF")
+
+    voided = target.void_invoice(invoice.id, reason_code="synthetic_cancellation", actor_id=user.id)
+    assert voided.status == "void"
+    credit = list(db.execute(select(Invoice).where(Invoice.kind == "credit_note")).scalars())
+    assert len(credit) == 1
+    assert credit[0].status == "draft"
+    assert credit[0].number == 2
+
+    with pytest.raises((AppendOnlyError, ProgrammingError)):
+        issued.total_paise += 1
+        db.flush()

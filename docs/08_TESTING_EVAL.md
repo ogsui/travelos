@@ -938,3 +938,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Billing ledger core (task 021a)
 `tests/integration/test_billing.py` allocates 20 numbers from four concurrent threads against a row-locked series and asserts the sequence is exactly 1..20; it also proves a missing series fails closed, ledger rows cannot be updated through ORM or raw SQL, and invoice totals must equal the stored price calculation. All series, amounts and sources are synthetic; no real invoice or tax filing occurs.
+
+## Invoice API and documents (task 021b)
+`tests/integration/test_billing.py` covers create → submit → accountant issue → PDF → void with a draft credit note, and proves issued invoices cannot be mutated. `tests/integration/test_billing_api.py` drives the real app as an accountant and asserts agent denial. `tests/integration/test_route_access.py` registers all billing routes and anonymous probes. The PDF renderer in tests is a fake; no real tax filing or customer invoice is produced.

@@ -20,7 +20,7 @@ Phase 3 · Depends on: 019, 020 · Requirements: BIL-1, BIL-2, BIL-3
 | Slice | Scope | State |
 |---|---|---|
 | 021a | Ledger, gapless numbering under concurrency, immutability, totals vs calculation | delivered |
-| 021b | Proforma/tax invoices, receipts, credit notes, PDF rendering, accountant approval | next |
+| 021b | Proforma/tax invoices, receipts, credit notes, PDF rendering, accountant approval | delivered |
 
 ## Acceptance criteria
 - Numbering is gapless under concurrency (test).
