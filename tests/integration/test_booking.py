@@ -13,10 +13,12 @@ from quote_fixtures import NOW, make_quote_for, make_user, sample_offer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from travelos.booking.models import SupplierPayment
 from travelos.booking.service import (
     BookingConfigError,
     BookingConfirmationError,
     BookingService,
+    SupplierBookingError,
 )
 from travelos.core.models import HumanTask
 from travelos.suppliers.models import Booking, BookingRequest, Hold, HoldRequest
@@ -166,3 +168,53 @@ def test_a_crashed_worker_retry_does_not_double_book(db: Session) -> None:
     target.ticket(row.id, adapter=adapter, idempotency_key="ticket-crash-key")
     assert len(adapter.bookings) == 1
     assert target.booking(row.id).state == "CONFIRMED"
+
+
+def test_partial_failure_escalates_to_a_human(db: Session) -> None:
+    target, row, user_id = prepared(db)
+    target.confirm(row.id, confirmed_by=user_id, now=NOW)
+    target.revalidate(row.id, current_total_paise=row.total_paise, tolerance_paise=0, now=NOW)
+    adapter = FakeSupplier()
+    target.hold(row.id, adapter=adapter, idempotency_key="hold-partial-key")
+
+    def fails(_request: BookingRequest) -> Booking:
+        raise SupplierBookingError("supplier_timeout")
+
+    adapter.book = fails  # type: ignore[method-assign]
+    result = target.ticket(row.id, adapter=adapter, idempotency_key="ticket-partial-key")
+
+    assert result["state"] == "NEEDS_HUMAN"
+    assert target.booking(row.id).state == "NEEDS_HUMAN"
+    tasks = list(
+        db.execute(
+            select(HumanTask).where(HumanTask.task_type == "booking.partial_failure")
+        ).scalars()
+    )
+    assert len(tasks) == 1
+    assert "supplier_timeout" in tasks[0].title
+
+
+def test_documents_and_supplier_funding_are_human_records(db: Session) -> None:
+    target, row, user_id = prepared(db)
+    target.confirm(row.id, confirmed_by=user_id, now=NOW)
+    target.revalidate(row.id, current_total_paise=row.total_paise, tolerance_paise=0, now=NOW)
+    adapter = FakeSupplier()
+    target.hold(row.id, adapter=adapter, idempotency_key="hold-docs-key")
+    target.ticket(row.id, adapter=adapter, idempotency_key="ticket-docs-key")
+
+    stored = target.attach_documents(
+        row.id, ticket_ref="TICKET-SYNTH-1", voucher_ref="VOUCHER-SYNTH-1", recorded_by=user_id
+    )
+    assert stored.ticket_ref == "TICKET-SYNTH-1"
+    assert stored.voucher_ref == "VOUCHER-SYNTH-1"
+
+    payment = target.record_supplier_payment(
+        row.id,
+        amount_paise=100_000,
+        currency=stored.currency,
+        reference="manual-transfer-synthetic",
+        recorded_by=user_id,
+    )
+    assert payment.recorded_by == user_id
+    assert payment.supplier == SUPPLIER
+    assert list(db.execute(select(SupplierPayment)).scalars()) == [payment]

@@ -23,7 +23,7 @@ Owner-approved split (mock-only, one commit each).
 | Slice | Scope | State |
 |---|---|---|
 | 020a | State machine guards, revalidation with owner tolerance, idempotent hold/ticket calls, crash-safety tests | delivered |
-| 020b | Human confirmation API, partial-failure human tasks, references/tickets/vouchers, supplier funding records | next |
+| 020b | Human confirmation API, partial-failure human tasks, references/tickets/vouchers, supplier funding records | delivered |
 
 ## Acceptance criteria
 - Worker crash mid-booking does not double-book (test).

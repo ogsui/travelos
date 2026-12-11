@@ -199,3 +199,6 @@ Migration `0023` adds `refund_requests`: link id, positive integer `amount_paise
 
 ## Bookings (task 020a)
 Migration `0024` adds `bookings` (quote/revision, supplier/offer, traveller count, exact paise + currency, workflow state, hold/booking refs, confirmation actor/time) and `booking_attempts` (one stored result per tenant/operation/idempotency key with a unique constraint). A retry with the same key returns the stored result without a second supplier call. The supplier is a mock/simulator in this slice; no real hold, ticket or supplier payment is made.
+
+## Supplier payments and booking references (task 020b)
+Migration `0025` adds `bookings.ticket_ref` and `bookings.voucher_ref` (human-supplied strings, never invented supplier documents) and `supplier_payments` (booking, supplier, positive integer `amount_paise` + `currency`, reference, recording human). The system never pays a supplier: the row records money paid outside TravelOS. `booking.confirm` at A1 is exposed through an authenticated API route whose `confirmed_by` is the signed-in user; a partial ticketing failure moves the booking to `NEEDS_HUMAN` and creates an owner human task with a typed reason.

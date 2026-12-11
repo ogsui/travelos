@@ -184,3 +184,8 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - 020b still needs the API surface, partial-failure human tasks, booking references/tickets/vouchers and human-recorded supplier funding (`supplier_payments`).
 - No passenger/passport data is stored by this slice; validation against passport names, ages and fare types belongs with the real supplier/rules integration.
 - The fake supplier in tests is not a production adapter; a real provider must be built from official docs the owner supplies, with the same idempotency and LOCKED gates.
+- Real supplier hold/ticketing rules, docs and credentials are still owner-supplied; `MockBookingAdapter` is not a production provider.
+- No passenger/passport data is stored in this slice. Name/age validation against fare rules needs the supplier contract and owner rules.
+- Ticket and voucher references are human-entered strings; no document generation or retrieval adapter exists yet.
+- Supplier payments are records only. Reconciliation against supplier statements needs the real adapter and an owner-approved mismatch policy.
+- The booking API is not exposed in the dashboard yet; that UI belongs to a later task after real supplier rules exist.

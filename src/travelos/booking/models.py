@@ -43,8 +43,21 @@ class Booking(BaseTable):
     hold_ref: Mapped[str | None] = mapped_column(String(200))
     hold_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     booking_ref: Mapped[str | None] = mapped_column(String(200))
+    ticket_ref: Mapped[str | None] = mapped_column(String(200))
+    voucher_ref: Mapped[str | None] = mapped_column(String(200))
     confirmed_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SupplierPayment(BaseTable):
+    __tablename__ = "supplier_payments"
+
+    booking_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    supplier: Mapped[str] = mapped_column(String(120), nullable=False)
+    amount_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    currency: Mapped[str] = mapped_column(CHAR(3), nullable=False)
+    reference: Mapped[str] = mapped_column(String(200), nullable=False)
+    recorded_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
 
 
 class BookingAttempt(BaseTable):
@@ -56,4 +69,4 @@ class BookingAttempt(BaseTable):
     result: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
 
 
-__all__ = ["Booking", "BookingAttempt", "BookingState"]
+__all__ = ["Booking", "BookingAttempt", "BookingState", "SupplierPayment"]

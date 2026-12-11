@@ -13,7 +13,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from travelos.booking.models import Booking, BookingAttempt, BookingState
+from travelos.booking.models import Booking, BookingAttempt, BookingState, SupplierPayment
 from travelos.core.audit import Actor, AuditWriter
 from travelos.core.db import DEFAULT_TENANT_ID
 from travelos.core.models import HumanTask
@@ -40,6 +40,10 @@ class BookingConfigError(BookingError):
 
 class BookingConfirmationError(BookingError):
     """The LOCKED human confirmation is missing."""
+
+
+class SupplierBookingError(BookingError):
+    """The supplier failed during ticketing; the booking needs a human."""
 
 
 class SupplierPort(Protocol):
@@ -291,7 +295,12 @@ class BookingService:
             self._transition(row, "ticket")
             row.state = BookingState.TICKETING.value
             self._db.flush()
-        booked = adapter.book(BookingRequest(hold_id=row.hold_ref, idempotency_key=idempotency_key))
+        try:
+            booked = adapter.book(
+                BookingRequest(hold_id=row.hold_ref, idempotency_key=idempotency_key)
+            )
+        except SupplierBookingError as exc:
+            return self.fail_partial(row.id, reason_code=str(exc))
         result = {
             "booking_ref": booked.booking_ref,
             "hold_id": booked.hold_id,
@@ -305,6 +314,110 @@ class BookingService:
         self._db.flush()
         return result
 
+    def fail_partial(self, booking_id: UUID, *, reason_code: str) -> dict[str, Any]:
+        """Move a failed ticketing attempt to NEEDS_HUMAN with a typed reason."""
+
+        row = self.booking(booking_id)
+        if row.state != BookingState.TICKETING.value:
+            raise BookingStateError(f"booking is {row.state}, not TICKETING")
+        self._transition(row, "partial_failure")
+        row.state = BookingState.FAILED_PARTIAL.value
+        self._transition(row, "needs_human")
+        row.state = BookingState.NEEDS_HUMAN.value
+        self._db.flush()
+        self._db.add(
+            HumanTask(
+                tenant_id=self._tenant_id,
+                task_type="booking.partial_failure",
+                subject_type="booking",
+                subject_id=row.id,
+                title=f"Booking needs human recovery: {reason_code[:80]}",
+                assignee_role="owner",
+                priority="high",
+                status="open",
+            )
+        )
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="booking.partial_failure",
+            actor=Actor.system(),
+            subject_type="booking",
+            subject_id=row.id,
+            after={"reason_code": reason_code[:80], "state": row.state},
+        )
+        return {"booking_id": str(row.id), "state": row.state, "reason_code": reason_code[:80]}
+
+    def attach_documents(
+        self,
+        booking_id: UUID,
+        *,
+        ticket_ref: str,
+        voucher_ref: str,
+        recorded_by: UUID,
+    ) -> Booking:
+        """Store human-supplied references; never invent supplier documents."""
+
+        row = self.booking(booking_id)
+        if row.state != BookingState.CONFIRMED.value:
+            raise BookingStateError("documents can only be attached to a confirmed booking")
+        for value, name in ((ticket_ref, "ticket_ref"), (voucher_ref, "voucher_ref")):
+            if not value.strip() or len(value) > 200:
+                raise BookingStateError(f"{name} must be 1-200 characters")
+        row.ticket_ref = ticket_ref
+        row.voucher_ref = voucher_ref
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="booking.documents_attached",
+            actor=Actor.user(recorded_by),
+            subject_type="booking",
+            subject_id=row.id,
+            after={"ticket_ref": ticket_ref, "voucher_ref": voucher_ref},
+        )
+        return row
+
+    def record_supplier_payment(
+        self,
+        booking_id: UUID,
+        *,
+        amount_paise: int,
+        currency: str,
+        reference: str,
+        recorded_by: UUID,
+    ) -> SupplierPayment:
+        """Record money a human paid outside TravelOS; nothing is paid here."""
+
+        row = self.booking(booking_id)
+        if row.state != BookingState.CONFIRMED.value:
+            raise BookingStateError("supplier funding is recorded only for confirmed bookings")
+        if isinstance(amount_paise, bool) or not isinstance(amount_paise, int) or amount_paise <= 0:
+            raise BookingStateError("supplier payment must be positive integer paise")
+        if currency != row.currency or not currency.strip():
+            raise BookingStateError("supplier payment currency must match the booking")
+        if not reference.strip() or len(reference) > 200:
+            raise BookingStateError("supplier payment reference must be 1-200 characters")
+        payment = SupplierPayment(
+            tenant_id=self._tenant_id,
+            booking_id=booking_id,
+            supplier=row.supplier,
+            amount_paise=amount_paise,
+            currency=currency,
+            reference=reference,
+            recorded_by=recorded_by,
+        )
+        self._db.add(payment)
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="booking.supplier_payment_recorded",
+            actor=Actor.user(recorded_by),
+            subject_type="booking",
+            subject_id=booking_id,
+            after={"amount_paise": amount_paise, "currency": currency, "reference": reference},
+        )
+        return payment
+
 
 __all__ = [
     "BookingConfigError",
@@ -313,5 +426,6 @@ __all__ = [
     "BookingNotFoundError",
     "BookingService",
     "BookingStateError",
+    "SupplierBookingError",
     "SupplierPort",
 ]

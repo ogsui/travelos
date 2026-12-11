@@ -932,3 +932,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Booking orchestration core (task 020a)
 `tests/integration/test_booking.py` uses a counting fake supplier with idempotency-key deduplication and proves: ticketing is refused without a recorded human confirmation; revalidation fails closed without a tolerance, blocks and escalates large price moves (idempotently), and passes small ones; hold/ticket retries reuse the stored attempt result; and a simulated worker crash after supplier acceptance does not double-book. No real supplier is contacted.
+
+## Booking API and human records (task 020b)
+`tests/integration/test_booking.py` adds partial-failure escalation (typed reason in the human task) and human-supplied document/payment records with exact paise + currency. `tests/integration/test_booking_api.py` drives the real app through create → confirm → revalidate → hold → ticket → documents → supplier payment with an agent session, and asserts accountant denial plus `409 booking_needs_config` when tolerance is absent. `tests/integration/test_route_access.py` registers every new route and its anonymous probe. The supplier is a deterministic mock; no booking, ticket or payment is real.
