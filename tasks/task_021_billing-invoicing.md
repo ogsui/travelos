@@ -16,6 +16,12 @@ Phase 3 · Depends on: 019, 020 · Requirements: BIL-1, BIL-2, BIL-3
 - Tax from approved tables only; ledger entries per booking (receipts, supplier cost, margin, taxes).
 - PDF rendering; accountant approval workflow.
 
+## Slices
+| Slice | Scope | State |
+|---|---|---|
+| 021a | Ledger, gapless numbering under concurrency, immutability, totals vs calculation | delivered |
+| 021b | Proforma/tax invoices, receipts, credit notes, PDF rendering, accountant approval | next |
+
 ## Acceptance criteria
 - Numbering is gapless under concurrency (test).
 - Issued invoices are immutable.

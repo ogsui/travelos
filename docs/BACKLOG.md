@@ -189,3 +189,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Ticket and voucher references are human-entered strings; no document generation or retrieval adapter exists yet.
 - Supplier payments are records only. Reconciliation against supplier statements needs the real adapter and an owner-approved mismatch policy.
 - The booking API is not exposed in the dashboard yet; that UI belongs to a later task after real supplier rules exist.
+- Real invoice formats, numbering series, financial-year rules and tax tables are still accountant-supplied. The series format in the service is synthetic display only.
+- 021b still needs proforma/tax invoices, receipts, credit notes, PDF rendering and the accountant approval workflow.
+- Tax filing remains A0: export only, no filing action in code.
+- No real tax rate is applied anywhere in this slice; `tax` ledger lines in tests are synthetic zeros/checks, not a filing calculation.

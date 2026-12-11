@@ -935,3 +935,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Booking API and human records (task 020b)
 `tests/integration/test_booking.py` adds partial-failure escalation (typed reason in the human task) and human-supplied document/payment records with exact paise + currency. `tests/integration/test_booking_api.py` drives the real app through create → confirm → revalidate → hold → ticket → documents → supplier payment with an agent session, and asserts accountant denial plus `409 booking_needs_config` when tolerance is absent. `tests/integration/test_route_access.py` registers every new route and its anonymous probe. The supplier is a deterministic mock; no booking, ticket or payment is real.
+
+## Billing ledger core (task 021a)
+`tests/integration/test_billing.py` allocates 20 numbers from four concurrent threads against a row-locked series and asserts the sequence is exactly 1..20; it also proves a missing series fails closed, ledger rows cannot be updated through ORM or raw SQL, and invoice totals must equal the stored price calculation. All series, amounts and sources are synthetic; no real invoice or tax filing occurs.

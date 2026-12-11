@@ -202,3 +202,6 @@ Migration `0024` adds `bookings` (quote/revision, supplier/offer, traveller coun
 
 ## Supplier payments and booking references (task 020b)
 Migration `0025` adds `bookings.ticket_ref` and `bookings.voucher_ref` (human-supplied strings, never invented supplier documents) and `supplier_payments` (booking, supplier, positive integer `amount_paise` + `currency`, reference, recording human). The system never pays a supplier: the row records money paid outside TravelOS. `booking.confirm` at A1 is exposed through an authenticated API route whose `confirmed_by` is the signed-in user; a partial ticketing failure moves the booking to `NEEDS_HUMAN` and creates an owner human task with a typed reason.
+
+## Billing ledger (task 021a)
+Migration `0026` adds `invoice_series` (tenant, series, financial year, `last_number`, unique per tenant/series/year) and `ledger_entries` (booking, kind, exact `amount_paise` + currency, source type/id). `ledger_entries` is append-only both in the ORM (before_update/before_delete listeners) and in PostgreSQL (triggers). Numbering uses `SELECT ... FOR UPDATE` on an existing series row; a missing series fails closed as NEEDS_CONFIG rather than auto-creating a default. Ledger totals are checked against the stored price calculation's customer price before any invoice can be issued.
