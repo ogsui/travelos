@@ -25,6 +25,18 @@ class KbArticle(BaseTable):
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
 
+class SupportIncident(BaseTable):
+    __tablename__ = "support_incidents"
+
+    booking_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    signal_code: Mapped[str] = mapped_column(String(80), nullable=False)
+    source_ref: Mapped[str] = mapped_column(String(200), nullable=False)
+    severity: Mapped[str] = mapped_column(String(20), nullable=False, default="normal")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="open")
+    detected_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+
+
 class SupportRequest(BaseTable):
     __tablename__ = "support_requests"
 
@@ -38,4 +50,4 @@ class SupportRequest(BaseTable):
     approval_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
 
 
-__all__ = ["KbArticle", "SupportRequest"]
+__all__ = ["KbArticle", "SupportIncident", "SupportRequest"]

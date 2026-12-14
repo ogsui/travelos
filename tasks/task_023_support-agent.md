@@ -20,7 +20,7 @@ Phase 3 · Depends on: 006, 009, 020, 005 · Requirements: SUPT-1, SUPT-2, SUPT-
 | Slice | Scope | State |
 |---|---|---|
 | 023a | KB/intents, grounded-answer eval, fallback, change/cancel/refund request records with no execution | delivered |
-| 023b | Disruption hooks, urgent human tasks, complaint detection, approval-gated replies | next |
+| 023b | Disruption hooks, urgent human tasks, complaint detection, approval-gated replies | delivered |
 
 ## Acceptance criteria
 - No answer without a grounding source (eval).

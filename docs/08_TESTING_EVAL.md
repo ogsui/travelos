@@ -950,3 +950,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Support grounding (task 023a)
 `tests/eval/test_support_grounding.py` runs the synthetic `data/eval/support_grounding.jsonl` cases through the pure grounding check and asserts every answer is either sourced to an approved article or uses the fallback. `tests/integration/test_support.py` proves approved articles answer with a source, unknown intents fall back, and a cancel request records an exact charge plus a human task while leaving the booking untouched; missing charge rules fail closed.
+
+## Disruption, complaints and reply drafts (task 023b)
+`tests/integration/test_support.py` proves a disruption creates an urgent owner task, a complaint stores only typed codes (never the customer text), and a reply is an encrypted draft behind an approval with no send. The grounding eval from 023a continues to run with the full eval suite.

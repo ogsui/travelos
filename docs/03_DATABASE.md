@@ -217,3 +217,6 @@ Migration `0029` adds `document_deliveries` (bundle, channel, approval id, statu
 
 ## Support KB and requests (task 023a)
 Migration `0030` adds `kb_articles` (intent, normalized question key, body, source reference, approving human, approval time, version, active) and `support_requests` (booking, kind, status, optional exact `charge_paise` + `currency`, reason code, requester, approval id). Answers are grounded only in an active approved article with a source reference; otherwise the fixed fallback "Let me confirm with our team." is returned. A support request writes a `HumanTask` and never changes a booking: no cancel, refund, supplier call or outbound message exists here.
+
+## Support incidents (task 023b)
+Migration `0031` adds `support_incidents` (booking, kind `disruption`/`complaint`, signal code, source reference, severity, status, detecting human). It stores typed codes only, never customer message text. A disruption is recorded as `urgent` with an owner human task; complaints are detected by a deterministic keyword scan and remain human-led. Replies are stored in the existing encrypted `message_drafts` table behind a `support.faq` approval; nothing is sent.

@@ -212,3 +212,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - No support reply is sent here: A1→A2 approval, channel kill switches, consent and templates belong in 023b or later.
 - Complaint sentiment and disruption paging are not wired in this slice.
 - The grounding eval uses fixture articles, not real KB content; re-run it when real articles arrive.
+- Escalation contacts and the disruption playbook are still owner-supplied; urgent tasks are the paging mechanism until then.
+- Complaint detection is deterministic keyword matching, not sentiment ML; refine only with owner-approved examples.
+- Reply drafts are never sent; A1→A2 graduation, channel kill switches, consent and approved templates remain required before any send path exists.
+- No real supplier disruption webhook is wired; the service accepts a trusted signal from a caller.

@@ -8,19 +8,21 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
-from quote_fixtures import make_quote_for, make_user
+from quote_fixtures import make_inquiry, make_quote_for, make_user
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from travelos.booking.models import Booking
 from travelos.core.db import DEFAULT_TENANT_ID
 from travelos.core.models import AuditLog, HumanTask
-from travelos.support.models import SupportRequest
+from travelos.inquiry.models import MessageDraft
+from travelos.support.models import SupportIncident, SupportRequest
 from travelos.support.service import (
     FALLBACK,
     SupportConfigError,
     SupportService,
     compute_charge,
+    detect_complaint,
 )
 
 
@@ -123,3 +125,68 @@ def test_charge_requires_exact_paise_and_matching_currency(db: Session) -> None:
             charge_paise=100,
             currency="USD",
         )
+
+
+def test_disruption_pages_staff_urgently_without_sending(db: Session) -> None:
+    booking = seed_booking(db)
+    detector = make_user(db)
+    target = SupportService(db)
+
+    incident = target.record_disruption(
+        booking_id=booking.id,
+        signal_code="flight_delay_4h",
+        source_ref="synthetic-supplier-signal",
+        detected_by=detector.id,
+    )
+
+    assert incident.severity == "urgent"
+    assert incident.status == "open"
+    task = db.execute(select(HumanTask).where(HumanTask.subject_id == incident.id)).scalars().one()
+    assert task.priority == "urgent"
+    assert task.assignee_role == "owner"
+    assert list(db.execute(select(SupportIncident)).scalars()) == [incident]
+
+
+def test_complaint_detection_keeps_only_codes(db: Session) -> None:
+    assert detect_complaint("I am not happy, I want a refund") == (
+        "dissatisfaction",
+        "refund_mention",
+    )
+    assert detect_complaint("Where is my booking?") == ()
+
+    detector = make_user(db)
+    target = SupportService(db)
+    incident = target.record_complaint(
+        booking_id=None,
+        text="This is the worst service, I want compensation",
+        source_ref="synthetic-message",
+        detected_by=detector.id,
+    )
+    assert incident is not None
+    assert "compensation" in incident.signal_code
+    assert "worst service" not in incident.signal_code
+    assert "worst service" not in str(incident.source_ref)
+    task = db.execute(select(HumanTask).where(HumanTask.subject_id == incident.id)).scalars().one()
+    assert task.assignee_role == "owner"
+
+
+def test_reply_is_a_draft_behind_an_approval(db: Session) -> None:
+    booking = seed_booking(db)
+    requester = make_user(db)
+    inquiry_id = make_inquiry(db)
+    db.flush()
+    target = SupportService(db)
+
+    draft = target.request_reply(
+        booking_id=booking.id,
+        inquiry_id=inquiry_id,
+        channel="email",
+        body="Synthetic approved reply text",
+        requested_by=requester.id,
+    )
+
+    assert draft.status == "draft"
+    assert draft.kind == "sales_reply"
+    assert draft.body == "Synthetic approved reply text"
+    assert list(db.execute(select(MessageDraft)).scalars()) == [draft]
+    assert booking.state == "CONFIRMED"

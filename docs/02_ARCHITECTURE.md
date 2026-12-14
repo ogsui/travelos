@@ -44,7 +44,7 @@ Python 3.12, FastAPI (sync endpoints), SQLAlchemy 2 + Alembic, PostgreSQL 16, Re
 | booking | revalidation, booking orchestration, references | mock-only: API with LOCKED human confirmation, partial-failure escalation, human-supplied ticket/voucher refs and human-recorded supplier funding; real supplier rules and adapter are `TODO(owner)` |
 | billing | invoices, ledger, exports, tax tables | mock-only: append-only ledger, row-locked gapless numbering, invoices with accountant issue, void/credit-note flow and fixture PDF; real formats/series/tax tables/A0 filing are `NEEDS_CONFIG`/`TODO(owner)` |
 | documents | itinerary/voucher bundles, portal, checks | mock-only: consistency-checked bundles, hash-only expiring portal links, fixture PDF with "To be confirmed" visa section and documents.send approval requests; no sending, weather/FX/visa sources are `TODO(owner)` |
-| support | KB, intents, change/cancel workflows, disruption | 023a: approved synthetic KB fixtures, grounded-or-fallback answers, human-only support requests with exact-paise charges; real KB, contacts and disruption playbooks are `TODO(owner)` |
+| support | KB, intents, change/cancel workflows, disruption | mock-only: approved KB grounding, human-only requests, urgent disruption and complaint incidents, approval-gated reply drafts; no sends, real KB/contacts are `TODO(owner)` |
 | postsales | feedback, reviews, referrals, occasion messages |
 | outreach | campaigns, audiences, templates, caps |
 | marketing | content engine, social publishing, ads, seo |
