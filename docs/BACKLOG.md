@@ -236,3 +236,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - No send path exists; the A3 in-envelope sends remain a future integration behind consent, caps, windows and kill switches.
 - Quality thresholds are supplied by the caller; the owner must set them before real campaigns.
 - Cold outreach requires an owner decision and a recorded legal basis per list; enabling it also needs a deliberate migration because of the DB constraint.
+- Brand voice samples are still owner-supplied; brand-voice linting arrives in 027b and fails closed without samples.
+- The licensed photo/video library is not connected; assets here are synthetic fixtures with licence metadata only.
+- AI-generated assets are flagged for labelling; the actual platform label wording is owner/platform-specific and not invented here.
+- No publishing or short-video rendering exists in this slice; captions and blogs are drafted from human-supplied text only.

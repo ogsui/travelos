@@ -16,6 +16,12 @@ Phase 4 · Depends on: 005, 006, 012 · Requirements: MKTG-1, MKTG-2, MKTG-5
 - Caption/hashtag/blog drafts; image selection (own/licensed first; AI imagery labelled); short-video renderer from templates.
 - Price/offer accuracy checker against unexpired snapshots; brand voice linting; asset licence tracking.
 
+## Slices
+| Slice | Scope | State |
+|---|---|---|
+| 027a | Ideas/calendar, unexpired price verification, asset licence metadata, approval-gated drafts | delivered |
+| 027b | Caption/blog variants, brand-voice lint config, AI-image labelling, short-video template renderer | next |
+
 ## Acceptance criteria
 - Content with an unverifiable price is blocked (test).
 - Assets carry source/licence metadata.

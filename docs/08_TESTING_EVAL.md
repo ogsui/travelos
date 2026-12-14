@@ -968,3 +968,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Outreach controls tests (task 026b)
 `tests/integration/test_outreach_campaigns.py` proves global STOP overrides an approved campaign, cap and window reasons are reported, quality spikes pause a campaign with owner-supplied thresholds, and cold outreach is refused both in code and by a DB constraint. No message is sent.
+
+## Price-verified content (task 027a)
+`tests/integration/test_marketing_content.py` proves a matching live snapshot verifies, a mismatched/missing/expired snapshot blocks a priced draft, an expired asset licence blocks a draft, evergreen drafts carry no price claim, and the DB rejects a price claim without a citation. Assets record source and licence; AI-generated assets are flagged. No post is published.
