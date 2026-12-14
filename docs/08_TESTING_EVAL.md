@@ -962,3 +962,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## CRM intelligence (task 025)
 `tests/unit/test_crm_intelligence.py` pins deterministic RFM bands, explainable reason strings, lead scoring from stated facts only (unknown urgency/budget add no points) and the 365-day reactivation rule. `tests/integration/test_crm_segments.py` proves insights come from booked facts, marketing audiences contain only contacts with valid consent for the channel/purpose, label filtering works, and reactivation lists apply the same consent filter. No LLM, no invented preference and no outbound send.
+
+## Campaign preparation (task 026a)
+`tests/unit/test_outreach.py` pins deterministic A/B assignment and rejects unsupported variant counts. `tests/integration/test_outreach_campaigns.py` proves non-consented contacts are excluded with `no_valid_consent`, an empty audience cannot be submitted, audience approval is LOCKED and recorded, and `in_envelope` returns true only for an approved campaign's targeted contact. No send or channel call occurs.

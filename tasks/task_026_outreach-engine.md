@@ -17,6 +17,12 @@ Phase 4 · Depends on: 005, 008, 009, 025 · Requirements: OUT-1, OUT-2, OUT-3, 
 - Frequency caps, send windows, auto-pause on quality/complaint/bounce spikes; global STOP.
 - Cold-outreach module present but OFF (LOCKED); enabling needs owner + legal basis record per list.
 
+## Slices
+| Slice | Scope | State |
+|---|---|---|
+| 026a | Campaign/audience/template records, consent+DND filters, LOCKED audience approval, A/B assignment | delivered |
+| 026b | Caps/windows, auto-pause, global STOP, locked cold-outreach module and docs | next |
+
 ## Acceptance criteria
 - Non-consented contact can never be targeted (tests).
 - Caps/windows enforced in code.

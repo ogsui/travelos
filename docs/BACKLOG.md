@@ -228,3 +228,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - LTV is read from the stored `Customer.lifetime_value_paise`; no invoice-derived recalculation exists yet. Verify it against the ledger when real accounting data arrives.
 - Preferences are not inferred from model output; only booked/stated facts feed scores. No contact is added to an audience without valid consent for the channel and purpose.
 - Reactivation uses a fixed 365-day threshold; the owner may set a different cadence.
+- Approved WhatsApp templates, email domain authentication and DLT details are still owner-supplied; campaign templates here are synthetic fixtures.
+- No send path exists. Caps, windows, auto-pause, global STOP and the locked cold-outreach module are 026b.
+- Cold outreach stays OFF; any future enablement needs owner approval plus a recorded legal basis per list.
+- Audience approval is LOCKED A1 and cannot be configured away; a campaign without it never enters the envelope.
