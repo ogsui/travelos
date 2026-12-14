@@ -6,11 +6,12 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from travelos.api.deps import AuthContext, get_audit_writer, get_db, require
+from travelos.api.deps import AuthContext, get_approval_service, get_audit_writer, get_db, require
+from travelos.approval.service import ApprovalService
 from travelos.core.audit import AuditWriter
 from travelos.documents.service import (
     DocumentError,
@@ -66,6 +67,24 @@ class LinkOut(BaseModel):
     token: str
     link_id: UUID
     expires_at: datetime
+
+
+class DeliveryIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    channel: Annotated[str, Field(min_length=2, max_length=20)]
+
+
+class DeliveryOut(BaseModel):
+    id: UUID
+    bundle_id: UUID
+    channel: str
+    approval_id: UUID | None
+    status: str
+
+    @classmethod
+    def from_model(cls, row: object) -> DeliveryOut:
+        return cls.model_validate(row, from_attributes=True)
 
 
 def _service(db: Session, auth: AuthContext, audit: AuditWriter | None = None) -> DocumentService:
@@ -160,6 +179,39 @@ def revoke_link(
     db.commit()
     row = _service(db, auth).bundle(link.bundle_id)
     return BundleOut.from_model(row)
+
+
+@router.post("/bundles/{bundle_id}/render")
+def render_bundle(
+    bundle_id: UUID,
+    auth: Annotated[AuthContext, Depends(require(Permission.CRM_READ))],
+    db: Annotated[Session, Depends(get_db)],
+) -> Response:
+    try:
+        pdf = _service(db, auth).render_bundle(bundle_id)
+    except DocumentError as exc:
+        raise _error(exc) from exc
+    return Response(content=pdf, media_type="application/pdf")
+
+
+@router.post("/bundles/{bundle_id}/delivery", response_model=DeliveryOut)
+def request_delivery(
+    bundle_id: UUID,
+    payload: DeliveryIn,
+    auth: Annotated[AuthContext, Depends(require(Permission.CRM_WRITE))],
+    db: Annotated[Session, Depends(get_db)],
+    audit: Annotated[AuditWriter, Depends(get_audit_writer)],
+    approvals: Annotated[ApprovalService, Depends(get_approval_service)],
+) -> DeliveryOut:
+    service = DocumentService(db, tenant_id=auth.user.tenant_id, audit=audit, approvals=approvals)
+    try:
+        row = service.request_delivery(
+            bundle_id, channel=payload.channel, requested_by=auth.user.id
+        )
+    except DocumentError as exc:
+        raise _error(exc) from exc
+    db.commit()
+    return DeliveryOut.from_model(row)
 
 
 @public_router.get("/{token}")

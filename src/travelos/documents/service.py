@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
@@ -16,11 +17,14 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from travelos.approval.service import ApprovalService
 from travelos.booking.models import Booking
 from travelos.core.audit import Actor, AuditWriter
 from travelos.core.db import DEFAULT_TENANT_ID
 from travelos.core.models import HumanTask
-from travelos.documents.models import DocumentBundle, PortalLink, TravelDocument
+from travelos.documents.models import DocumentBundle, DocumentDelivery, PortalLink, TravelDocument
+from travelos.documents.render import bundle_html
+from travelos.quotes.pdf import render_pdf
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -83,10 +87,12 @@ class DocumentService:
         *,
         tenant_id: UUID = DEFAULT_TENANT_ID,
         audit: AuditWriter | None = None,
+        approvals: ApprovalService | None = None,
     ) -> None:
         self._db = db
         self._tenant_id = tenant_id
         self._audit = audit or AuditWriter()
+        self._approvals = approvals or ApprovalService()
 
     def bundle(self, bundle_id: UUID) -> DocumentBundle:
         row = (
@@ -329,6 +335,79 @@ class DocumentService:
                 {"kind": doc.kind, "reference": doc.reference, "data": doc.data} for doc in docs
             ),
         )
+
+    def render_bundle(
+        self,
+        bundle_id: UUID,
+        *,
+        renderer: Callable[[str], bytes] = render_pdf,
+        weather: str | None = None,
+        fx: str | None = None,
+        visa_source_verified: bool = False,
+        visa_text: str | None = None,
+    ) -> bytes:
+        """Render a checked bundle; no visa/weather/FX data is fabricated."""
+
+        row = self.bundle(bundle_id)
+        if row.status not in ("checked", "issued"):
+            raise DocumentMismatchError("only a checked bundle can be rendered")
+        return renderer(
+            bundle_html(
+                row,
+                self.documents(bundle_id),
+                weather=weather,
+                fx=fx,
+                visa_source_verified=visa_source_verified,
+                visa_text=visa_text,
+            )
+        )
+
+    def request_delivery(
+        self, bundle_id: UUID, *, channel: str, requested_by: UUID
+    ) -> DocumentDelivery:
+        """Open a documents.send approval; never send or mark as sent."""
+
+        row = self.bundle(bundle_id)
+        if row.status != "checked":
+            raise DocumentMismatchError("a bundle must pass its consistency check before delivery")
+        if channel not in ("whatsapp", "email", "sms", "phone", "web_form"):
+            raise DocumentError("unsupported delivery channel")
+        submission = self._approvals.submit(
+            self._db,
+            action_type="documents.send",
+            subject_type="document_bundle",
+            subject_id=row.id,
+            proposed={
+                "bundle_id": str(row.id),
+                "channel": channel,
+                "document_count": len(self.documents(bundle_id)),
+            },
+            requested_by=requested_by,
+            value_paise=0,
+            tenant_id=self._tenant_id,
+        )
+        delivery = DocumentDelivery(
+            tenant_id=self._tenant_id,
+            bundle_id=row.id,
+            channel=channel,
+            approval_id=submission.approval.id if submission.approval else None,
+            status="pending_approval",
+            requested_by=requested_by,
+        )
+        self._db.add(delivery)
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="documents.delivery_requested",
+            actor=Actor.user(requested_by),
+            subject_type="document_bundle",
+            subject_id=row.id,
+            after={
+                "channel": channel,
+                "approval_id": str(delivery.approval_id) if delivery.approval_id else None,
+            },
+        )
+        return delivery
 
 
 __all__ = [

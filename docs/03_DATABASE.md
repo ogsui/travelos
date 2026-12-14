@@ -211,3 +211,6 @@ Migration `0027` adds `invoices` (booking, series/financial-year/number, kind, s
 
 ## Travel documents and portal links (task 022a)
 Migration `0028` adds `travel_document_bundles` (booking, status), `travel_documents` (kind, reference, data JSONB) and `portal_links` (bundle, SHA-256 token hash, expiry, revocation, last use). Only a hash is stored; the plaintext token is returned once at issue. A bundle cannot get a link until its consistency check passes; a failed check creates an owner/agent human task named by mismatch code, never by customer text.
+
+## Document delivery requests (task 022b)
+Migration `0029` adds `document_deliveries` (bundle, channel, approval id, status `pending_approval`/`approved`/`sent`, requesting human). This slice only creates `pending_approval` rows: a `documents.send` A2 approval is opened through the existing approval engine, and no channel is called. The status `sent` is reserved for a future, separately authorised delivery step; the system never marks it here. PDF bytes are generated from checked bundles and never persisted.

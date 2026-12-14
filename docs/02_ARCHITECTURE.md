@@ -43,7 +43,7 @@ Python 3.12, FastAPI (sync endpoints), SQLAlchemy 2 + Alembic, PostgreSQL 16, Re
 | payments | gateway adapter, schedules, reconciliation | mock-only: integer-paise instalments, approval-gated hosted links, HMAC-signed idempotent webhooks, daily reconciliation/reminder human tasks and human-recorded refunds; real gateway and approved reminder templates are `TODO(owner)` |
 | booking | revalidation, booking orchestration, references | mock-only: API with LOCKED human confirmation, partial-failure escalation, human-supplied ticket/voucher refs and human-recorded supplier funding; real supplier rules and adapter are `TODO(owner)` |
 | billing | invoices, ledger, exports, tax tables | mock-only: append-only ledger, row-locked gapless numbering, invoices with accountant issue, void/credit-note flow and fixture PDF; real formats/series/tax tables/A0 filing are `NEEDS_CONFIG`/`TODO(owner)` |
-| documents | itinerary/voucher bundles, portal, checks | 022a: appendable document bundles, deterministic consistency checks, hash-only magic links with expiry/revocation and token-gated portal read; visa/weather/FX sources and sending are `TODO(owner)` |
+| documents | itinerary/voucher bundles, portal, checks | mock-only: consistency-checked bundles, hash-only expiring portal links, fixture PDF with "To be confirmed" visa section and documents.send approval requests; no sending, weather/FX/visa sources are `TODO(owner)` |
 | support | KB, intents, change/cancel workflows, disruption |
 | postsales | feedback, reviews, referrals, occasion messages |
 | outreach | campaigns, audiences, templates, caps |

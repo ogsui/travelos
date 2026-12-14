@@ -19,7 +19,7 @@ Phase 3 · Depends on: 020, 021 · Requirements: DOC-1, DOC-2, DOC-3, DOC-4
 | Slice | Scope | State |
 |---|---|---|
 | 022a | Document bundle, consistency checks, magic links with expiry/revocation, portal read API | delivered |
-| 022b | PDF bundle rendering, visa/weather/FX fixture sections, delivery approval flow | next |
+| 022b | PDF bundle rendering, visa/weather/FX fixture sections, delivery approval flow | delivered |
 
 ## Acceptance criteria
 - Mismatched document blocked (test).

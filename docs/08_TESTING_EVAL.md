@@ -944,3 +944,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Document bundles and portal (task 022a)
 `tests/integration/test_documents.py` proves consistent bundles pass, inconsistent ones are blocked with a typed human task, tokens are stored only as hashes, and links expire/revoke correctly. It also drives the API as an agent (create → check → issue link → read portal → revoke) and asserts accountant denial. No real document is sent.
+
+## Document bundle rendering and delivery (task 022b)
+`tests/integration/test_documents.py` renders a checked bundle through a fake renderer and asserts the visa section defaults to "To be confirmed", weather/FX default to "Not available", and verified source text appears only when explicitly supplied. It also proves a delivery request opens an approval, stays `pending_approval`, and is refused for an unchecked bundle. `tests/integration/test_route_access.py` registers the render and delivery routes and their anonymous probes. No channel is called and no real PDF is delivered.

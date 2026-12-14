@@ -30,6 +30,16 @@ class TravelDocument(BaseTable):
     data: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False)
 
 
+class DocumentDelivery(BaseTable):
+    __tablename__ = "document_deliveries"
+
+    bundle_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    channel: Mapped[str] = mapped_column(String(20), nullable=False)
+    approval_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending_approval")
+    requested_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+
+
 class PortalLink(BaseTable):
     __tablename__ = "portal_links"
 
@@ -41,4 +51,4 @@ class PortalLink(BaseTable):
     created_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
 
 
-__all__ = ["DocumentBundle", "PortalLink", "TravelDocument"]
+__all__ = ["DocumentBundle", "DocumentDelivery", "PortalLink", "TravelDocument"]

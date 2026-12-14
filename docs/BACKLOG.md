@@ -203,3 +203,8 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Delivery via WhatsApp/email is not wired here: it needs an A2 approval, a hold window, channel kill switches, consent and an approved template.
 - Portal links are bearer credentials; a production deployment must serve them over HTTPS and set a short TTL appropriate to the owner's policy.
 - The consistency check compares stored document facts only; it does not validate passport name/date formats or PNR existence with a supplier.
+- Weather and FX providers are still owner choices; the renderer shows "Not available" until caller-supplied fixture values exist.
+- Visa information has no verified source; the portal/PDF must keep "To be confirmed" until the owner supplies a source and staff verification.
+- Actual delivery via WhatsApp/email remains unimplemented: it needs A2 approval handling, a hold window, consent, channel kill switches and approved templates.
+- The PDF renderer uses the optional WeasyPrint extra in production and a fake in tests; a production host needs the native GTK libraries or the Chromium helper.
+- No document has been sent to a customer from this dashboard.

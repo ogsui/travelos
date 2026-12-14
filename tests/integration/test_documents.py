@@ -189,3 +189,57 @@ def test_portal_api_requires_crm_write_and_token(
         "/documents/bundles", json=payload, headers={"Authorization": f"Bearer {accountant}"}
     )
     assert denied.status_code == 403
+
+
+def test_render_uses_fixture_sections_and_never_invents_visa_rules(db: Session) -> None:
+    booking = seed_booking(db)
+    user = make_user(db)
+    target = DocumentService(db)
+    bundle = target.create_bundle(
+        booking_id=booking.id, documents=consistent_docs(), created_by=user.id
+    )
+    target.check(bundle.id, now=NOW)
+
+    captured: list[str] = []
+    pdf = target.render_bundle(
+        bundle.id,
+        renderer=lambda html: captured.append(html) or b"%PDF-1.4 fixture",
+    )
+    assert pdf.startswith(b"%PDF")
+    html = captured[0]
+    assert "To be confirmed" in html
+    assert "Not available" in html
+    assert "visa rule" not in html.lower()
+
+    target.render_bundle(
+        bundle.id,
+        renderer=lambda value: captured.append(value) or b"%PDF",
+        weather="Synthetic sunny",
+        fx="Synthetic 1 INR = 1 INR",
+        visa_source_verified=True,
+        visa_text="Staff-verified synthetic note",
+    )
+    assert "Synthetic sunny" in captured[1]
+    assert "Staff-verified synthetic note" in captured[1]
+    assert "To be confirmed" not in captured[1]
+
+
+def test_delivery_is_an_approval_request_and_never_sends(db: Session) -> None:
+    booking = seed_booking(db)
+    user = make_user(db)
+    target = DocumentService(db)
+    bundle = target.create_bundle(
+        booking_id=booking.id, documents=consistent_docs(), created_by=user.id
+    )
+    target.check(bundle.id, now=NOW)
+
+    delivery = target.request_delivery(bundle.id, channel="email", requested_by=user.id)
+    assert delivery.status == "pending_approval"
+    assert delivery.channel == "email"
+    assert delivery.requested_by == user.id
+
+    mismatched = target.create_bundle(
+        booking_id=booking.id, documents=consistent_docs(), created_by=user.id
+    )
+    with pytest.raises(DocumentMismatchError):
+        target.request_delivery(mismatched.id, channel="email", requested_by=user.id)
