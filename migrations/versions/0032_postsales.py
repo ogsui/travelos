@@ -58,6 +58,7 @@ def upgrade() -> None:
         sa.Column("channel", sa.String(20), nullable=False),
         sa.Column("status", sa.String(20), nullable=False, server_default="pending"),
         sa.Column("requested_by", postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column("approval_id", postgresql.UUID(as_uuid=True), nullable=True),
         sa.CheckConstraint(f"channel IN ({_CHANNELS})", name="ck_feedback_requests_channel"),
         sa.PrimaryKeyConstraint("id", name="op_pk_feedback_requests"),
     )

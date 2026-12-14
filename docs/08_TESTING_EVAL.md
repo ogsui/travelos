@@ -956,3 +956,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Consent-gated post-sales (task 024a)
 `tests/integration/test_postsales.py` proves a blank consent reference is refused by both service and DB constraint, a testimonial cannot be published without an approved request and a human publisher, and feedback/referral/reward records stay pending with exact paise; missing reward config fails closed. No message or payout occurs.
+
+## Send eligibility and drafts (task 024b)
+`tests/unit/test_postsales_compliance.py` pins the half-open window, strict cap and combined reason codes. `tests/integration/test_postsales.py` proves review requests and occasion drafts are refused without consent, at the cap or outside the window, and that an allowed request becomes an approval-gated draft with no send.

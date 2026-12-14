@@ -220,3 +220,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - No review request, occasion message or testimonial publication is sent from this slice; sends need consent, templates and the A2/L1 gates.
 - Reward approval is recorded but no payout adapter exists; funding remains a human action.
 - Testimonial consent references are strings pointing to consent records; a future task should verify the referenced consent is still valid and for the right purpose.
+- The approved Google Business review link and occasion templates are still owner-supplied; the synthetic `occasion_synthetic` template key is a fixture.
+- No send path exists; A2 approval, channel kill switches, consent and approved templates must all be wired before any message leaves the system.
+- Cap and window defaults (9-19, configurable cap supplied by caller) are fixture values; the owner's frequency policy is not configured.
+- Consent references on testimonials should be rechecked for validity and purpose at publish time in a later task.

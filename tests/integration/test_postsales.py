@@ -5,17 +5,20 @@ No message is sent and no reward is paid.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
-from quote_fixtures import make_quote_for, make_user
+from quote_fixtures import make_inquiry, make_quote_for, make_user
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from travelos.approval.service import ApprovalService
 from travelos.booking.models import Booking
+from travelos.core.audit import Actor
 from travelos.core.db import DEFAULT_TENANT_ID
+from travelos.crm.service import CRMService
 from travelos.postsales.models import FeedbackRequest, ReferralCode, RewardLedger
 from travelos.postsales.models import Testimonial as _Testimonial
 from travelos.postsales.service import PostSalesConfigError, PostSalesError, PostSalesService
@@ -95,6 +98,101 @@ def test_testimonial_publishing_is_locked_behind_approval(db: Session) -> None:
     published = target.publish_testimonial(testimonial.id, publisher=owner.id)
     assert published.status == "published"
     assert list(db.execute(select(_Testimonial)).scalars()) == [published]
+
+
+def test_review_request_and_occasion_draft_respect_consent_cap_and_window(db: Session) -> None:
+    booking = seed_booking(db)
+    requester = make_user(db)
+    inquiry_id = make_inquiry(db)
+    target = PostSalesService(db)
+    contact_id = uuid4()
+    crm = CRMService()
+    customer = crm.create_customer(
+        db,
+        customer_type="individual",
+        display_name="Synthetic Customer",
+        segment=None,
+        actor=Actor.system(),
+    )
+    contact = crm.create_contact(
+        db,
+        customer_id=customer.id,
+        channel="email",
+        value=f"synthetic-{uuid4().hex[:8]}@example.test",
+        verified=True,
+        is_primary=True,
+        language="en",
+        actor=Actor.system(),
+    )
+    db.flush()
+    contact_id = contact.id
+    now = datetime(2026, 12, 16, 10, 0, tzinfo=UTC)
+    night = datetime(2026, 12, 16, 22, 0, tzinfo=UTC)
+
+    def consent(*_args: object) -> bool:
+        return True
+
+    review = target.request_review(
+        booking_id=booking.id,
+        contact_id=contact_id,
+        channel="email",
+        requested_by=requester.id,
+        now=now,
+        sent_today=0,
+        cap=2,
+        consent_check=consent,
+    )
+    assert review.status == "pending_approval"
+
+    with pytest.raises(PostSalesError, match="no_valid_consent"):
+        target.request_review(
+            booking_id=booking.id,
+            contact_id=contact_id,
+            channel="email",
+            requested_by=requester.id,
+            now=now,
+            sent_today=0,
+            cap=2,
+            consent_check=lambda *_args: False,
+        )
+    with pytest.raises(PostSalesError, match="frequency_cap_reached"):
+        target.request_review(
+            booking_id=booking.id,
+            contact_id=contact_id,
+            channel="email",
+            requested_by=requester.id,
+            now=now,
+            sent_today=2,
+            cap=2,
+            consent_check=consent,
+        )
+    with pytest.raises(PostSalesError, match="outside_send_window"):
+        target.request_review(
+            booking_id=booking.id,
+            contact_id=contact_id,
+            channel="email",
+            requested_by=requester.id,
+            now=night,
+            sent_today=0,
+            cap=2,
+            consent_check=consent,
+        )
+
+    draft = target.create_occasion_draft(
+        inquiry_id=inquiry_id,
+        contact_id=contact_id,
+        channel="email",
+        body="Synthetic occasion note",
+        requested_by=requester.id,
+        now=now,
+        sent_today=1,
+        cap=2,
+        consent_check=consent,
+    )
+    assert draft.status == "draft"
+    assert draft.body == "Synthetic occasion note"
+    assert draft.template_key == "occasion_synthetic"
+    assert booking.state == "CONFIRMED"
 
 
 def test_feedback_referral_and_reward_need_approval(db: Session) -> None:

@@ -18,6 +18,7 @@ class FeedbackRequest(BaseTable):
     channel: Mapped[str] = mapped_column(String(20), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
     requested_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    approval_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
 
 
 class Testimonial(BaseTable):

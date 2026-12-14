@@ -63,3 +63,6 @@ Gateway webhooks are verified with HMAC-SHA256 over the exact raw body and `hmac
 
 ## Customer portal links (task 022a)
 Magic-link tokens are high-entropy values stored only as SHA-256 hashes; the raw token is never logged or persisted. Links expire at a bounded TTL and can be revoked immediately, and a revoked/expired token returns 404. The portal is read-only and token-gated; it exposes the stored document bundle to whoever holds the link, so links must be treated as customer credentials. No document is sent to a customer in this slice.
+
+## Send eligibility for post-sales messages (task 024b)
+Review requests (`postsales.review_request`, A2) and occasion messages (`postsales.occasion_message`, A1→A2) are checked for valid consent for the channel/purpose, a daily frequency cap and a half-open send window before any approval or encrypted draft is created. `postsales/compliance.py` is pure deterministic code: no LLM and no channel call. A refusal names only reason codes (`no_valid_consent`, `frequency_cap_reached`, `outside_send_window`). The default consent check is `ConsentService.can_send`; tests inject a synthetic checker. Nothing is sent.

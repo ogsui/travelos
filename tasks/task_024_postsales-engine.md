@@ -18,7 +18,7 @@ Phase 3 · Depends on: 008, 009, 022 · Requirements: POST-1, POST-2, POST-3, PO
 | Slice | Scope | State |
 |---|---|---|
 | 024a | Consent-gated testimonials, feedback records, referral codes and reward ledger with approvals | delivered |
-| 024b | Occasion-message drafts, caps/windows, review-request approval flow and docs | next |
+| 024b | Occasion-message drafts, caps/windows, review-request approval flow and docs | delivered |
 
 ## Acceptance criteria
 - Testimonial cannot be created without consent_ref (DB constraint + test).

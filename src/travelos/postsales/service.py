@@ -6,6 +6,8 @@ preparation step behind the owner-approved approval matrix.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -16,6 +18,9 @@ from travelos.approval.service import ApprovalService
 from travelos.booking.models import Booking
 from travelos.core.audit import Actor, AuditWriter
 from travelos.core.db import DEFAULT_TENANT_ID
+from travelos.crm.consent import ConsentService
+from travelos.inquiry.models import MessageDraft
+from travelos.postsales.compliance import SendEligibility, check_eligibility
 from travelos.postsales.models import FeedbackRequest, ReferralCode, RewardLedger, Testimonial
 
 _CHANNELS = frozenset({"whatsapp", "email", "sms", "phone", "web_form"})
@@ -265,6 +270,169 @@ class PostSalesService:
             after={"amount_paise": amount_paise, "currency": currency},
         )
         return row
+
+    def check_send_eligibility(
+        self,
+        *,
+        contact_id: UUID,
+        channel: str,
+        purpose: str,
+        now: datetime,
+        sent_today: int,
+        cap: int,
+        start_hour: int = 9,
+        end_hour: int = 19,
+        consent_check: Callable[[UUID, str, str], bool] | None = None,
+    ) -> SendEligibility:
+        """Check consent, frequency cap and send window before any draft."""
+
+        if channel not in _CHANNELS:
+            return SendEligibility(False, ("unsupported_channel",))
+        check = consent_check or (
+            lambda cid, ch, purpose: ConsentService().can_send(
+                self._db,
+                contact_id=cid,
+                channel=ch,
+                purpose=purpose,
+                tenant_id=self._tenant_id,
+            )
+        )
+        return check_eligibility(
+            consent_allowed=check(contact_id, channel, purpose),
+            sent_today=sent_today,
+            cap=cap,
+            now=now,
+            start_hour=start_hour,
+            end_hour=end_hour,
+        )
+
+    def request_review(
+        self,
+        *,
+        booking_id: UUID,
+        contact_id: UUID,
+        channel: str,
+        requested_by: UUID,
+        now: datetime,
+        sent_today: int,
+        cap: int,
+        consent_check: Callable[[UUID, str, str], bool] | None = None,
+    ) -> FeedbackRequest:
+        """Open a postsales.review_request approval; never send the request."""
+
+        eligibility = self.check_send_eligibility(
+            contact_id=contact_id,
+            channel=channel,
+            purpose="marketing",
+            now=now,
+            sent_today=sent_today,
+            cap=cap,
+            consent_check=consent_check,
+        )
+        if not eligibility.allowed:
+            raise PostSalesError("ineligible:" + ",".join(eligibility.reasons))
+        booking = (
+            self._db.execute(
+                select(Booking).where(
+                    Booking.id == booking_id, Booking.tenant_id == self._tenant_id
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if booking is None:
+            raise PostSalesError("booking_not_found")
+        submission = self._approvals.submit(
+            self._db,
+            action_type="postsales.review_request",
+            subject_type="booking",
+            subject_id=booking_id,
+            proposed={"booking_id": str(booking_id), "channel": channel},
+            requested_by=requested_by,
+            value_paise=0,
+            tenant_id=self._tenant_id,
+        )
+        row = FeedbackRequest(
+            tenant_id=self._tenant_id,
+            booking_id=booking_id,
+            channel=channel,
+            status="pending_approval",
+            requested_by=requested_by,
+        )
+        row.approval_id = submission.approval.id if submission.approval else None
+        self._db.add(row)
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="postsales.review_requested",
+            actor=Actor.user(requested_by),
+            subject_type="booking",
+            subject_id=booking_id,
+            after={"channel": channel, "eligible": True},
+        )
+        return row
+
+    def create_occasion_draft(
+        self,
+        *,
+        inquiry_id: UUID,
+        contact_id: UUID,
+        channel: str,
+        body: str,
+        requested_by: UUID,
+        now: datetime,
+        sent_today: int,
+        cap: int,
+        consent_check: Callable[[UUID, str, str], bool] | None = None,
+    ) -> MessageDraft:
+        """Create an occasion draft behind approval; consent/cap/window first."""
+
+        if not body.strip():
+            raise PostSalesError("an occasion draft must not be blank")
+        eligibility = self.check_send_eligibility(
+            contact_id=contact_id,
+            channel=channel,
+            purpose="marketing",
+            now=now,
+            sent_today=sent_today,
+            cap=cap,
+            consent_check=consent_check,
+        )
+        if not eligibility.allowed:
+            raise PostSalesError("ineligible:" + ",".join(eligibility.reasons))
+        submission = self._approvals.submit(
+            self._db,
+            action_type="postsales.occasion_message",
+            subject_type="inquiry",
+            subject_id=inquiry_id,
+            proposed={"inquiry_id": str(inquiry_id), "channel": channel, "body": body.strip()},
+            requested_by=requested_by,
+            value_paise=0,
+            tenant_id=self._tenant_id,
+        )
+        draft = MessageDraft(
+            tenant_id=self._tenant_id,
+            inquiry_id=inquiry_id,
+            contact_id=contact_id,
+            channel=channel,
+            body=body.strip(),
+            kind="acknowledgement",
+            template_key="occasion_synthetic",
+            status="draft",
+            approval_id=submission.approval.id if submission.approval else None,
+            created_by=requested_by,
+        )
+        self._db.add(draft)
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="postsales.occasion_drafted",
+            actor=Actor.user(requested_by),
+            subject_type="inquiry",
+            subject_id=inquiry_id,
+            after={"channel": channel, "eligible": True},
+        )
+        return draft
 
 
 __all__ = [
