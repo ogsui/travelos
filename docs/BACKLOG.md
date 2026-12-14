@@ -198,3 +198,8 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - The PDF fixture uses a fake renderer in tests; production rendering needs the optional WeasyPrint extra (or a Chromium helper) plus the approved layout.
 - Credit notes are recorded as drafts and need their own accountant approval before issue.
 - No customer-facing invoice has been sent or printed in this slice.
+- Weather and FX providers are not chosen; 022b will show fixture values only and fail closed for real data.
+- Visa information has no verified source; the portal must say "to be confirmed" until the owner supplies a source and staff verification.
+- Delivery via WhatsApp/email is not wired here: it needs an A2 approval, a hold window, channel kill switches, consent and an approved template.
+- Portal links are bearer credentials; a production deployment must serve them over HTTPS and set a short TTL appropriate to the owner's policy.
+- The consistency check compares stored document facts only; it does not validate passport name/date formats or PNR existence with a supplier.

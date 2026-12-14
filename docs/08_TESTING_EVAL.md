@@ -941,3 +941,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Invoice API and documents (task 021b)
 `tests/integration/test_billing.py` covers create → submit → accountant issue → PDF → void with a draft credit note, and proves issued invoices cannot be mutated. `tests/integration/test_billing_api.py` drives the real app as an accountant and asserts agent denial. `tests/integration/test_route_access.py` registers all billing routes and anonymous probes. The PDF renderer in tests is a fake; no real tax filing or customer invoice is produced.
+
+## Document bundles and portal (task 022a)
+`tests/integration/test_documents.py` proves consistent bundles pass, inconsistent ones are blocked with a typed human task, tokens are stored only as hashes, and links expire/revoke correctly. It also drives the API as an agent (create → check → issue link → read portal → revoke) and asserts accountant denial. No real document is sent.

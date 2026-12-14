@@ -21,6 +21,8 @@ from travelos.api.routes.auth import router as auth_router
 from travelos.api.routes.billing import router as billing_router
 from travelos.api.routes.bookings import router as bookings_router
 from travelos.api.routes.crm import router as crm_router
+from travelos.api.routes.documents import public_router as public_documents_router
+from travelos.api.routes.documents import router as documents_router
 from travelos.api.routes.drafts import router as drafts_router
 from travelos.api.routes.human_tasks import router as human_tasks_router
 from travelos.api.routes.payments import router as payments_router
@@ -134,6 +136,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(payments_router)
     app.include_router(bookings_router)
     app.include_router(billing_router)
+    app.include_router(documents_router)
+    app.include_router(public_documents_router)
     app.include_router(crm_router)
     app.include_router(channels_router)
     app.include_router(web_form_router)

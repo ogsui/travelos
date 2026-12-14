@@ -208,3 +208,6 @@ Migration `0026` adds `invoice_series` (tenant, series, financial year, `last_nu
 
 ## Invoices (task 021b)
 Migration `0027` adds `invoices` (booking, series/financial-year/number, kind, status, exact paise + currency, stored lines, accountant id, issue/void metadata and source calculation). Numbering is unique per tenant/series/year and allocated by the row-locked 021a service. A draft goes to `pending_accountant`, then to `issued` with the signed-in accountant's id and time; issued and voided invoices are immutable in the ORM and by a PostgreSQL trigger, with one allowed `issued -> void` transition that creates a draft credit note. PDF bytes are rendered from minimal fixture HTML and never persisted. Tax invoices require an approved tax table; filing remains A0 and is never automated.
+
+## Travel documents and portal links (task 022a)
+Migration `0028` adds `travel_document_bundles` (booking, status), `travel_documents` (kind, reference, data JSONB) and `portal_links` (bundle, SHA-256 token hash, expiry, revocation, last use). Only a hash is stored; the plaintext token is returned once at issue. A bundle cannot get a link until its consistency check passes; a failed check creates an owner/agent human task named by mismatch code, never by customer text.

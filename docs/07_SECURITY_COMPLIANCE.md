@@ -60,3 +60,6 @@
 
 ## Payment webhooks (task 019a)
 Gateway webhooks are verified with HMAC-SHA256 over the exact raw body and `hmac.compare_digest`; a missing secret or signature fails closed. Payloads are reduced to `event_id`, `gateway_ref`, `status` and `occurred_at` — no card or bank data is read or stored. Duplicate event ids are ignored, and an event older than the last applied one is recorded as `late` without regressing the link's status. A real provider needs owner-supplied official docs and sandbox keys; the mock gateway never contacts a network and never moves money.
+
+## Customer portal links (task 022a)
+Magic-link tokens are high-entropy values stored only as SHA-256 hashes; the raw token is never logged or persisted. Links expire at a bounded TTL and can be revoked immediately, and a revoked/expired token returns 404. The portal is read-only and token-gated; it exposes the stored document bundle to whoever holds the link, so links must be treated as customer credentials. No document is sent to a customer in this slice.
