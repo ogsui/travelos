@@ -216,3 +216,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Complaint detection is deterministic keyword matching, not sentiment ML; refine only with owner-approved examples.
 - Reply drafts are never sent; A1→A2 graduation, channel kill switches, consent and approved templates remain required before any send path exists.
 - No real supplier disruption webhook is wired; the service accepts a trusted signal from a caller.
+- The approved Google Business review link and reward values/policy are still owner-supplied; no URL or amount is invented.
+- No review request, occasion message or testimonial publication is sent from this slice; sends need consent, templates and the A2/L1 gates.
+- Reward approval is recorded but no payout adapter exists; funding remains a human action.
+- Testimonial consent references are strings pointing to consent records; a future task should verify the referenced consent is still valid and for the right purpose.

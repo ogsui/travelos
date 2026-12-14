@@ -953,3 +953,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Disruption, complaints and reply drafts (task 023b)
 `tests/integration/test_support.py` proves a disruption creates an urgent owner task, a complaint stores only typed codes (never the customer text), and a reply is an encrypted draft behind an approval with no send. The grounding eval from 023a continues to run with the full eval suite.
+
+## Consent-gated post-sales (task 024a)
+`tests/integration/test_postsales.py` proves a blank consent reference is refused by both service and DB constraint, a testimonial cannot be published without an approved request and a human publisher, and feedback/referral/reward records stay pending with exact paise; missing reward config fails closed. No message or payout occurs.

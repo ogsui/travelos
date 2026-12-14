@@ -220,3 +220,6 @@ Migration `0030` adds `kb_articles` (intent, normalized question key, body, sour
 
 ## Support incidents (task 023b)
 Migration `0031` adds `support_incidents` (booking, kind `disruption`/`complaint`, signal code, source reference, severity, status, detecting human). It stores typed codes only, never customer message text. A disruption is recorded as `urgent` with an owner human task; complaints are detected by a deterministic keyword scan and remain human-led. Replies are stored in the existing encrypted `message_drafts` table behind a `support.faq` approval; nothing is sent.
+
+## Post-sales records (task 024a)
+Migration `0032` adds `feedback_requests` (booking, channel, status), `testimonials` (customer, body, non-blank `consent_ref`, approval, status), `referral_codes` (customer, unique code, status) and `reward_ledger` (code, exact paise + currency, status, approval). A testimonial cannot be stored without a consent reference — enforced by both service validation and a DB check constraint. Publishing is LOCKED A1: a human approval must be recorded before a person can mark it published. Reward rows are approval-gated records; the system never pays them.
