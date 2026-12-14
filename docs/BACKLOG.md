@@ -208,3 +208,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Actual delivery via WhatsApp/email remains unimplemented: it needs A2 approval handling, a hold window, consent, channel kill switches and approved templates.
 - The PDF renderer uses the optional WeasyPrint extra in production and a fake in tests; a production host needs the native GTK libraries or the Chromium helper.
 - No document has been sent to a customer from this dashboard.
+- Approved FAQ/KB content, escalation contacts and support charge rules are still owner-supplied; the KB articles and charges in tests are synthetic fixtures.
+- No support reply is sent here: A1→A2 approval, channel kill switches, consent and templates belong in 023b or later.
+- Complaint sentiment and disruption paging are not wired in this slice.
+- The grounding eval uses fixture articles, not real KB content; re-run it when real articles arrive.

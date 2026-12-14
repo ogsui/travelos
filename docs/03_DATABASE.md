@@ -214,3 +214,6 @@ Migration `0028` adds `travel_document_bundles` (booking, status), `travel_docum
 
 ## Document delivery requests (task 022b)
 Migration `0029` adds `document_deliveries` (bundle, channel, approval id, status `pending_approval`/`approved`/`sent`, requesting human). This slice only creates `pending_approval` rows: a `documents.send` A2 approval is opened through the existing approval engine, and no channel is called. The status `sent` is reserved for a future, separately authorised delivery step; the system never marks it here. PDF bytes are generated from checked bundles and never persisted.
+
+## Support KB and requests (task 023a)
+Migration `0030` adds `kb_articles` (intent, normalized question key, body, source reference, approving human, approval time, version, active) and `support_requests` (booking, kind, status, optional exact `charge_paise` + `currency`, reason code, requester, approval id). Answers are grounded only in an active approved article with a source reference; otherwise the fixed fallback "Let me confirm with our team." is returned. A support request writes a `HumanTask` and never changes a booking: no cancel, refund, supplier call or outbound message exists here.

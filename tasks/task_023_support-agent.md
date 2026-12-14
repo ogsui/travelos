@@ -16,6 +16,12 @@ Phase 3 · Depends on: 006, 009, 020, 005 · Requirements: SUPT-1, SUPT-2, SUPT-
 - Change/cancel/refund requests -> workflows with computed charges for human execution.
 - Disruption detection hooks and playbook with urgent paging; complaint/sentiment detection.
 
+## Slices
+| Slice | Scope | State |
+|---|---|---|
+| 023a | KB/intents, grounded-answer eval, fallback, change/cancel/refund request records with no execution | delivered |
+| 023b | Disruption hooks, urgent human tasks, complaint detection, approval-gated replies | next |
+
 ## Acceptance criteria
 - No answer without a grounding source (eval).
 - Refund/cancel never executes automatically (LOCKED test).

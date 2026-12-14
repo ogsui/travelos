@@ -1,0 +1,4 @@
+{"intent":"status","question":"Where is my booking?","grounded":true,"source":"synthetic-kb:status-v1"}
+{"intent":"baggage","question":"How much luggage can I take?","grounded":true,"source":"synthetic-kb:baggage-v1"}
+{"intent":"visa","question":"What visa do I need?","grounded":false}
+{"intent":"refund","question":"When will my refund arrive?","grounded":false}

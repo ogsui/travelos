@@ -947,3 +947,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Document bundle rendering and delivery (task 022b)
 `tests/integration/test_documents.py` renders a checked bundle through a fake renderer and asserts the visa section defaults to "To be confirmed", weather/FX default to "Not available", and verified source text appears only when explicitly supplied. It also proves a delivery request opens an approval, stays `pending_approval`, and is refused for an unchecked bundle. `tests/integration/test_route_access.py` registers the render and delivery routes and their anonymous probes. No channel is called and no real PDF is delivered.
+
+## Support grounding (task 023a)
+`tests/eval/test_support_grounding.py` runs the synthetic `data/eval/support_grounding.jsonl` cases through the pure grounding check and asserts every answer is either sourced to an approved article or uses the fallback. `tests/integration/test_support.py` proves approved articles answer with a source, unknown intents fall back, and a cancel request records an exact charge plus a human task while leaving the booking untouched; missing charge rules fail closed.
