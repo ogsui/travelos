@@ -965,3 +965,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Campaign preparation (task 026a)
 `tests/unit/test_outreach.py` pins deterministic A/B assignment and rejects unsupported variant counts. `tests/integration/test_outreach_campaigns.py` proves non-consented contacts are excluded with `no_valid_consent`, an empty audience cannot be submitted, audience approval is LOCKED and recorded, and `in_envelope` returns true only for an approved campaign's targeted contact. No send or channel call occurs.
+
+## Outreach controls tests (task 026b)
+`tests/integration/test_outreach_campaigns.py` proves global STOP overrides an approved campaign, cap and window reasons are reported, quality spikes pause a campaign with owner-supplied thresholds, and cold outreach is refused both in code and by a DB constraint. No message is sent.

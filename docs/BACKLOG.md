@@ -232,3 +232,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - No send path exists. Caps, windows, auto-pause, global STOP and the locked cold-outreach module are 026b.
 - Cold outreach stays OFF; any future enablement needs owner approval plus a recorded legal basis per list.
 - Audience approval is LOCKED A1 and cannot be configured away; a campaign without it never enters the envelope.
+- Approved WhatsApp templates, email domain authentication and DLT details remain owner-supplied; no real channel adapter is wired.
+- No send path exists; the A3 in-envelope sends remain a future integration behind consent, caps, windows and kill switches.
+- Quality thresholds are supplied by the caller; the owner must set them before real campaigns.
+- Cold outreach requires an owner decision and a recorded legal basis per list; enabling it also needs a deliberate migration because of the DB constraint.

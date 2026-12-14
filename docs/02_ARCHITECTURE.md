@@ -46,7 +46,7 @@ Python 3.12, FastAPI (sync endpoints), SQLAlchemy 2 + Alembic, PostgreSQL 16, Re
 | documents | itinerary/voucher bundles, portal, checks | mock-only: consistency-checked bundles, hash-only expiring portal links, fixture PDF with "To be confirmed" visa section and documents.send approval requests; no sending, weather/FX/visa sources are `TODO(owner)` |
 | support | KB, intents, change/cancel workflows, disruption | mock-only: approved KB grounding, human-only requests, urgent disruption and complaint incidents, approval-gated reply drafts; no sends, real KB/contacts are `TODO(owner)` |
 | postsales | feedback, reviews, referrals, occasion messages | mock-only: consent-required testimonials behind LOCKED publish approval, feedback/review requests behind A2 approval, referral rewards with approvals, occasion drafts with consent/cap/window checks; no sends or payouts; review link and reward policy are `TODO(owner)` |
-| outreach | campaigns, audiences, templates, caps | 026a: consent-filtered campaign audiences, human-approved templates and LOCKED audience approval with deterministic A/B; no sends; real templates/domain/DLT are `TODO(owner)` |
+| outreach | campaigns, audiences, templates, caps | mock-only: consent-filtered audiences, LOCKED audience approval, deterministic A/B, caps/windows, auto-pause, global STOP and cold outreach LOCKED OFF by DB constraint; no sends |
 | marketing | content engine, social publishing, ads, seo |
 | analytics | marts, dashboards, digests |
 | orchestrator | manager: SLAs, routing, graduation, digests |

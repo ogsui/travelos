@@ -5,11 +5,20 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CHAR, DateTime, String, Text
+from sqlalchemy import CHAR, Boolean, DateTime, String, Text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from travelos.core.db import BaseTable
+
+
+class OutreachControl(BaseTable):
+    __tablename__ = "outreach_controls"
+
+    global_stop: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    global_stop_reason: Mapped[str | None] = mapped_column(String(120))
+    cold_outreach_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    updated_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
 
 
 class Campaign(BaseTable):
@@ -43,4 +52,4 @@ class CampaignAudience(BaseTable):
     reason_code: Mapped[str | None] = mapped_column(String(80))
 
 
-__all__ = ["Campaign", "CampaignAudience", "CampaignTemplate"]
+__all__ = ["Campaign", "CampaignAudience", "CampaignTemplate", "OutreachControl"]

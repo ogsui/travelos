@@ -19,7 +19,8 @@ from travelos.approval.service import ApprovalService
 from travelos.core.audit import Actor, AuditWriter
 from travelos.core.db import DEFAULT_TENANT_ID
 from travelos.crm.consent import ConsentService
-from travelos.outreach.models import Campaign, CampaignAudience, CampaignTemplate
+from travelos.outreach.models import Campaign, CampaignAudience, CampaignTemplate, OutreachControl
+from travelos.postsales.compliance import SendEligibility, check_eligibility
 
 _CHANNELS = frozenset({"whatsapp", "email", "sms", "phone", "web_form"})
 
@@ -245,5 +246,111 @@ class OutreachService:
         )
         return row is not None
 
+    def controls(self) -> OutreachControl:
+        row = (
+            self._db.execute(
+                select(OutreachControl).where(OutreachControl.tenant_id == self._tenant_id)
+            )
+            .scalars()
+            .first()
+        )
+        if row is None:
+            row = OutreachControl(tenant_id=self._tenant_id, cold_outreach_enabled=False)
+            self._db.add(row)
+            self._db.flush()
+        return row
 
-__all__ = ["OutreachConfigError", "OutreachError", "OutreachService", "variant_for"]
+    def set_global_stop(
+        self, *, actor_id: UUID, reason_code: str, stopped: bool = True
+    ) -> OutreachControl:
+        """Global STOP is a human control that overrides every campaign."""
+
+        if not reason_code.strip():
+            raise OutreachError("a global stop needs a reason code")
+        row = self.controls()
+        row.global_stop = stopped
+        row.global_stop_reason = reason_code.strip() if stopped else None
+        row.updated_by = actor_id
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="outreach.global_stop_changed",
+            actor=Actor.user(actor_id),
+            subject_type="outreach_controls",
+            subject_id=row.id,
+            after={"stopped": stopped, "reason": reason_code.strip()},
+        )
+        return row
+
+    def send_allowed(
+        self,
+        campaign_id: UUID,
+        contact_id: UUID,
+        *,
+        now: datetime,
+        sent_today: int,
+        cap: int,
+        start_hour: int = 9,
+        end_hour: int = 19,
+    ) -> SendEligibility:
+        """One gate for envelope, global STOP, frequency cap and send window."""
+
+        if self.controls().global_stop:
+            return SendEligibility(False, ("global_stop",))
+        if not self.in_envelope(campaign_id, contact_id):
+            return SendEligibility(False, ("outside_approved_envelope",))
+        return check_eligibility(
+            consent_allowed=True,  # consent was checked when the audience was built
+            sent_today=sent_today,
+            cap=cap,
+            now=now,
+            start_hour=start_hour,
+            end_hour=end_hour,
+        )
+
+    def auto_pause(
+        self,
+        campaign_id: UUID,
+        *,
+        complaint_count: int,
+        bounce_count: int,
+        sent_count: int,
+        complaint_threshold_bps: int,
+        bounce_threshold_bps: int,
+    ) -> Campaign:
+        """Pause on quality spikes using owner-supplied thresholds only."""
+
+        campaign = self.campaign(campaign_id)
+        if complaint_threshold_bps < 0 or bounce_threshold_bps < 0:
+            raise OutreachConfigError("NEEDS_CONFIG: quality thresholds are required")
+        if sent_count <= 0:
+            raise OutreachError("no sends recorded; auto-pause needs a denominator")
+        complaint_bps = complaint_count * 10_000 // sent_count
+        bounce_bps = bounce_count * 10_000 // sent_count
+        if (
+            complaint_bps >= complaint_threshold_bps or bounce_bps >= bounce_threshold_bps
+        ) and campaign.status != "paused":
+            campaign.status = "paused"
+            self._db.flush()
+            self._audit.record(
+                self._db,
+                action="outreach.campaign_auto_paused",
+                actor=Actor.system(),
+                subject_type="campaign",
+                subject_id=campaign.id,
+                after={"complaint_bps": complaint_bps, "bounce_bps": bounce_bps},
+            )
+        return campaign
+
+    def enable_cold_outreach(self) -> None:
+        """Cold outreach is LOCKED off; this method can never enable it."""
+
+        raise OutreachError("LOCKED: owner decision and a legal basis per list are required")
+
+
+__all__ = [
+    "OutreachConfigError",
+    "OutreachError",
+    "OutreachService",
+    "variant_for",
+]
