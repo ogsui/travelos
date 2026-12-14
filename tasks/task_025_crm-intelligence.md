@@ -22,4 +22,6 @@ Phase 4 · Depends on: 008, 021 · Requirements: CRM-5
 - None (internal).
 
 ## Finish
+Implemented as one slice; scoring is deterministic and explainable, and marketing audiences are consent-filtered. Thresholds are engineering defaults recorded in `docs/BACKLOG.md` for owner tuning.
+
 Tests first, `make check` green (+ `make eval` for LLM parts), docs updated, commit `task-025: ...`, write the report from AGENTS.md, then STOP.

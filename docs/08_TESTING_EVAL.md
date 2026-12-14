@@ -959,3 +959,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Send eligibility and drafts (task 024b)
 `tests/unit/test_postsales_compliance.py` pins the half-open window, strict cap and combined reason codes. `tests/integration/test_postsales.py` proves review requests and occasion drafts are refused without consent, at the cap or outside the window, and that an allowed request becomes an approval-gated draft with no send.
+
+## CRM intelligence (task 025)
+`tests/unit/test_crm_intelligence.py` pins deterministic RFM bands, explainable reason strings, lead scoring from stated facts only (unknown urgency/budget add no points) and the 365-day reactivation rule. `tests/integration/test_crm_segments.py` proves insights come from booked facts, marketing audiences contain only contacts with valid consent for the channel/purpose, label filtering works, and reactivation lists apply the same consent filter. No LLM, no invented preference and no outbound send.

@@ -31,7 +31,7 @@ Python 3.12, FastAPI (sync endpoints), SQLAlchemy 2 + Alembic, PostgreSQL 16, Re
 | workflow | state machines, timers, jobs |
 | approvals | action policies, approval requests, graduation tracking |
 | llm | gateway, prompt registry, redaction, evals |
-| crm | customers, travellers, consent, segments, import |
+| crm | customers, travellers, consent, segments, import | adds deterministic RFM/lead scoring from booked and stated facts only, explainable segment labels, consent-filtered marketing audiences and reactivation lists (task 025) |
 | channels | whatsapp, email, sms, instagram, facebook, gbp, webform, mock |
 | inquiry | requirement schema, parser, missing-info logic |
 | conversation | sales/support drafting, handoff rules, follow-up cadences |

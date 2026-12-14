@@ -224,3 +224,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - No send path exists; A2 approval, channel kill switches, consent and approved templates must all be wired before any message leaves the system.
 - Cap and window defaults (9-19, configurable cap supplied by caller) are fixture values; the owner's frequency policy is not configured.
 - Consent references on testimonials should be rechecked for validity and purpose at publish time in a later task.
+- RFM bands (30/90/180/365 days, 1/2/4/8 bookings, paise thresholds) and lead-score weights are engineering defaults. Tune them with the owner's real data before using segments for campaigns.
+- LTV is read from the stored `Customer.lifetime_value_paise`; no invoice-derived recalculation exists yet. Verify it against the ledger when real accounting data arrives.
+- Preferences are not inferred from model output; only booked/stated facts feed scores. No contact is added to an audience without valid consent for the channel and purpose.
+- Reactivation uses a fixed 365-day threshold; the owner may set a different cadence.
