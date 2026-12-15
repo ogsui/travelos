@@ -971,3 +971,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Price-verified content (task 027a)
 `tests/integration/test_marketing_content.py` proves a matching live snapshot verifies, a mismatched/missing/expired snapshot blocks a priced draft, an expired asset licence blocks a draft, evergreen drafts carry no price claim, and the DB rejects a price claim without a citation. Assets record source and licence; AI-generated assets are flagged. No post is published.
+
+## Draft variants and voice (task 027b)
+`marketing/render.py` fills only supplied `{{slot}}` placeholders (unknown or missing slots fail closed), labels AI-generated assets as "AI-generated" in video scripts, and produces deterministic short-video scripts from human-supplied templates. `marketing/voice.py` lints against owner-approved samples and fails closed with NEEDS_CONFIG when none exist. Variants are human-written text, each entering its own approval gate; no LLM generates or approves content here. `tests/eval/test_marketing_voice.py` is the synthetic voice eval.

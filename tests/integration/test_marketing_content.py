@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from travelos.core.db import DEFAULT_TENANT_ID
 from travelos.marketing.service import (
     ContentConfigError,
+    ContentError,
     ContentService,
     PriceUnverifiableError,
 )
@@ -191,3 +192,36 @@ def test_database_blocks_price_claim_without_citation(db: Session) -> None:
             {"id": uuid4(), "tenant": DEFAULT_TENANT_ID, "idea": idea.id},
         )
         db.flush()
+
+
+def test_variant_drafts_are_human_written_and_approval_gated(db: Session) -> None:
+    creator = make_user(db)
+    target = ContentService(db)
+    idea = target.create_idea(
+        source_type="festival",
+        source_ref="synthetic-festival",
+        title="Festival variants",
+        created_by=creator.id,
+    )
+    source = target.create_draft(
+        idea_id=idea.id,
+        channel="instagram",
+        body="Synthetic first caption",
+        created_by=creator.id,
+        now=NOW,
+    )
+    variants = target.create_variant_drafts(
+        source.id,
+        variants=("Synthetic second caption", "Synthetic third caption"),
+        created_by=creator.id,
+        now=NOW,
+    )
+    assert len(variants) == 2
+    assert all(item.status == "pending_approval" for item in variants)
+    assert all(item.approval_id is not None for item in variants)
+    assert [item.body for item in variants] == [
+        "Synthetic second caption",
+        "Synthetic third caption",
+    ]
+    with pytest.raises(ContentError):
+        target.create_variant_drafts(source.id, variants=("   ",), created_by=creator.id, now=NOW)

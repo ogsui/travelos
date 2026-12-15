@@ -20,7 +20,7 @@ Phase 4 · Depends on: 005, 006, 012 · Requirements: MKTG-1, MKTG-2, MKTG-5
 | Slice | Scope | State |
 |---|---|---|
 | 027a | Ideas/calendar, unexpired price verification, asset licence metadata, approval-gated drafts | delivered |
-| 027b | Caption/blog variants, brand-voice lint config, AI-image labelling, short-video template renderer | next |
+| 027b | Caption/blog variants, brand-voice lint config, AI-image labelling, short-video template renderer | delivered |
 
 ## Acceptance criteria
 - Content with an unverifiable price is blocked (test).

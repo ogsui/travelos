@@ -240,3 +240,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - The licensed photo/video library is not connected; assets here are synthetic fixtures with licence metadata only.
 - AI-generated assets are flagged for labelling; the actual platform label wording is owner/platform-specific and not invented here.
 - No publishing or short-video rendering exists in this slice; captions and blogs are drafted from human-supplied text only.
+- Brand voice samples and the licensed media library remain owner-supplied; the lint and assets in tests are synthetic fixtures.
+- No short-video file is produced; the renderer emits a deterministic script only. A real renderer needs template and licence decisions from the owner.
+- AI-image label wording here is a fixed "AI-generated" marker; platform-specific disclosure text must be confirmed before publishing.
+- No LLM generates variants in this slice. If enabled later, calls must go through the LLM gateway with redaction and provider policy flags.

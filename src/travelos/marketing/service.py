@@ -7,6 +7,7 @@ the existing approval matrix and are never published by this module.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from uuid import UUID
@@ -246,6 +247,46 @@ class ContentService:
             },
         )
         return row
+
+    def create_variant_drafts(
+        self,
+        source_draft_id: UUID,
+        *,
+        variants: Sequence[str],
+        created_by: UUID,
+        now: datetime | None = None,
+    ) -> tuple[ContentDraft, ...]:
+        """Store human-written variants; each one gets its own approval gate."""
+
+        source = (
+            self._db.execute(
+                select(ContentDraft).where(
+                    ContentDraft.id == source_draft_id,
+                    ContentDraft.tenant_id == self._tenant_id,
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if source is None:
+            raise ContentError("draft_not_found")
+        if not variants or any(not body.strip() for body in variants):
+            raise ContentError("variants must be non-empty human-written text")
+        created = []
+        for body in variants:
+            created.append(
+                self.create_draft(
+                    idea_id=source.idea_id,
+                    channel=source.channel,
+                    body=body,
+                    created_by=created_by,
+                    asset_id=source.asset_id,
+                    price_claim_paise=source.price_claim_paise,
+                    price_snapshot_id=source.price_snapshot_id,
+                    now=now,
+                )
+            )
+        return tuple(created)
 
 
 __all__ = [
