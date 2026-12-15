@@ -223,3 +223,6 @@ Migration `0031` adds `support_incidents` (booking, kind `disruption`/`complaint
 
 ## Post-sales records (task 024a)
 Migration `0032` adds `feedback_requests` (booking, channel, status), `testimonials` (customer, body, non-blank `consent_ref`, approval, status), `referral_codes` (customer, unique code, status) and `reward_ledger` (code, exact paise + currency, status, approval). A testimonial cannot be stored without a consent reference — enforced by both service validation and a DB check constraint. Publishing is LOCKED A1: a human approval must be recorded before a person can mark it published. Reward rows are approval-gated records; the system never pays them.
+
+## Social publishing (task 028a)
+Migration `0037` adds `social_accounts` (platform, account_ref, token_ref, token_expires_at, enabled) and `scheduled_posts` (draft, account, scheduled_at, status, idempotency_key, publish_ref). `token_ref` is only a pointer into the approved secret store, never a token value. `enabled` defaults to false, enforced in code and as a per-account kill switch. A post can only be scheduled from an `approved` draft with a live (unexpired) token; `publish_due` re-checks both gates before calling the adapter and is idempotent per `(tenant, account, idempotency_key)`. Only a mock adapter exists; no platform API is contacted.

@@ -974,3 +974,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Draft variants and voice (task 027b)
 `marketing/render.py` fills only supplied `{{slot}}` placeholders (unknown or missing slots fail closed), labels AI-generated assets as "AI-generated" in video scripts, and produces deterministic short-video scripts from human-supplied templates. `marketing/voice.py` lints against owner-approved samples and fails closed with NEEDS_CONFIG when none exist. Variants are human-written text, each entering its own approval gate; no LLM generates or approves content here. `tests/eval/test_marketing_voice.py` is the synthetic voice eval.
+
+## Mock publishing (task 028a)
+`tests/integration/test_social_publishing.py` proves a mock publish end-to-end (schedule an approved draft, publish when due, no republish on rerun), that the per-account kill switch blocks scheduling and is re-checked at publish time, and that token expiry blocks both scheduling and publishing without calling the adapter. All accounts and posts are synthetic; no platform API is contacted.

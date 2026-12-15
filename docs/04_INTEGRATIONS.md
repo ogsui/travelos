@@ -127,3 +127,6 @@ Meta Business verification + WhatsApp Business number and templates · Meta deve
 
 ## Payment API (task 019b)
 `POST /payments/schedules`, `POST /payments/links`, `GET /payments/links/{id}`, `POST /payments/refunds`, `POST /payments/refunds/{id}/executed` and `GET /payments/refunds` require `BILLING_WRITE` for changes and `BILLING_READ` for reads. `POST /payments/webhook` is public but requires `X-Payment-Signature` (HMAC-SHA256 over the raw body) and `PAYMENT_WEBHOOK_SECRET`; an unset secret answers `503 payment_webhook_not_configured`. The mock gateway never contacts a network, and no endpoint sends a message or moves money.
+
+## Social publishing adapters (task 028a)
+`PublishAdapter` is a narrow protocol (`name`, `publish(account_ref, body, idempotency_key) -> publish_ref`); the only implementation is `MockPublishAdapter`, which is deterministic, in-memory and makes no network call. Real Instagram/Facebook (Graph API), LinkedIn Pages, YouTube Shorts, Threads and X adapters are `TODO(owner)`: they require developer access, page ownership and the official API docs, and must use an approved secret-store token reference (never a stored token). Token refresh is a human action; an expired token blocks scheduling and publishing with `TokenExpiredError`. Per-account kill switches default OFF and are audited when changed.

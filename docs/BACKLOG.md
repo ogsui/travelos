@@ -244,3 +244,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - No short-video file is produced; the renderer emits a deterministic script only. A real renderer needs template and licence decisions from the owner.
 - AI-image label wording here is a fixed "AI-generated" marker; platform-specific disclosure text must be confirmed before publishing.
 - No LLM generates variants in this slice. If enabled later, calls must go through the LLM gateway with redaction and provider policy flags.
+- Real Meta/LinkedIn/YouTube/Threads/X adapters remain owner-blocked pending developer access, page ownership and official API docs; only the mock adapter exists.
+- Token refresh is a human action; no automatic refresh or provider token endpoint is implemented.
+- Metrics ingestion, comment/DM triage and approval-gated replies are not in this slice (028b).
+- Best-time scheduling is a fixed configured time here; data-driven best times need analytics from 028b onward.
