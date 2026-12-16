@@ -17,6 +17,9 @@ export default function HomePage() {
           <Link className="button" href="/packages">
             Browse placeholder packages
           </Link>
+          <Link className="button button-secondary" href="/inquiry">
+            Send an enquiry
+          </Link>
           <WhatsAppLink message="Hello, I would like help planning a family holiday." />
         </div>
       </section>

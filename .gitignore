@@ -34,6 +34,8 @@ npm-debug.log*
 # Playwright
 playwright-report/
 test-results/
+# Lighthouse
+lighthouse-report/
 
 # Web assets and generated documents
 web/**/.vercel/

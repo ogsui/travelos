@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import "./globals.css";
+import { AttributionCapture } from "@/components/attribution-capture";
 import { ConsentBanner } from "@/components/consent-banner";
 import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 
@@ -23,6 +24,7 @@ const NAV = [
   { href: "/", label: "Home" },
   { href: "/destinations", label: "Destinations" },
   { href: "/packages", label: "Packages" },
+  { href: "/inquiry", label: "Enquiry" },
   { href: "/privacy", label: "Privacy" },
 ];
 
@@ -56,6 +58,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </p>
         </footer>
         <ConsentBanner />
+        <AttributionCapture />
       </body>
     </html>
   );

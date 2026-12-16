@@ -9,7 +9,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "lighthouse": "node tools/lighthouse.mjs"
   },
   "dependencies": {
     "next": "^16.4.3",
@@ -29,6 +30,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
     "jsdom": "^31.0.1",
+    "lighthouse": "^13.8.0",
     "typescript": "^5.7.0",
     "vitest": "^4.1.12"
   }

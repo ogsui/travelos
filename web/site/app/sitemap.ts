@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "",
     "/destinations",
     "/packages",
+    "/inquiry",
     "/privacy",
     ...DESTINATIONS.map((destination) => `/destinations/${destination.slug}`),
     ...PACKAGES.map((item) => `/packages/${item.slug}`),

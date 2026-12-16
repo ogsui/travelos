@@ -124,6 +124,9 @@ jobs:
           npx playwright install --with-deps chromium
           npm run e2e
 
+      - name: Lighthouse budget
+        run: npm run lighthouse
+
   secrets:
     name: secret scan
     runs-on: ubuntu-latest

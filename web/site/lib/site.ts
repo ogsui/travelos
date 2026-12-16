@@ -20,6 +20,15 @@ export function siteUrl(): string {
 }
 
 /**
+ * Server-only API origin for the public inquiry form. Unset disables the form;
+ * the site never invents an API location.
+ */
+export function apiBaseUrl(): string | null {
+  const raw = (process.env.API_BASE_URL ?? "").trim();
+  return raw.length > 0 ? raw.replace(/\/+$/, "") : null;
+}
+
+/**
  * WhatsApp click-to-chat number in international format (digits only).
  *
  * Returns null when unset so the site shows a configuration note rather than

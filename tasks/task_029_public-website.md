@@ -20,7 +20,7 @@ Phase 4 · Depends on: 009, 027 · Requirements: SEO-1, CH-3
 |---|---|---|
 | 029a | Public site shell (`web/site`): home, destination and package pages with synthetic placeholder copy, consent banner + privacy notice, WhatsApp click-to-chat, SEO metadata/sitemap/robots, axe + Playwright tests, consent-gated no-op analytics helper | delivered |
 | 029b1 | Backend UTM/campaign/referrer/referral capture + migration, form-to-inquiry with attribution (test) | delivered |
-| 029b2 | Site inquiry form, consent-gated analytics events, Lighthouse/a11y gate, CI job | not started |
+| 029b2 | Site inquiry form, consent-gated analytics events, Lighthouse/a11y gate, CI job | delivered |
 
 ## Acceptance criteria
 - Form submissions create inquiries with attribution (test).

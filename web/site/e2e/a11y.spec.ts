@@ -40,6 +40,7 @@ test.describe("public site accessibility", () => {
       "/destinations/placeholder-beach",
       "/packages",
       "/packages/placeholder-beach-4n",
+      "/inquiry",
       "/privacy",
     ]) {
       await expectAccessible(page, route);

@@ -256,7 +256,9 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - `SITE_URL` and `WHATSAPP_NUMBER` are unset by default; an unset WhatsApp number renders a configuration note instead of an invented number, and the site URL falls back to a local origin.
 - No numeric price is shown publicly; packages say "Price on request" until a verified, unexpired quote snapshot can back a public price (027a rule).
 - No analytics provider is wired; `lib/analytics.ts` is a consent-gated no-op. A real provider must sit behind the same gate and must not load before consent.
-- Backend UTM/referrer/referral capture, form-to-inquiry attribution and migration are 029b1 (delivered). The site inquiry form, consent-gated analytics events and the Lighthouse gate are 029b2.
+- Backend attribution is 029b1 and the site inquiry form, consent-gated event and Lighthouse gate are 029b2 (both delivered). The form is disabled until the owner supplies a production `API_BASE_URL`; no real endpoint or API host is invented.
+- Lighthouse CI uses the desktop preset for a stable signal; mobile Lighthouse scores on shared runners are noisy, so mobile layout is checked by axe in Playwright instead.
+- A real analytics provider is still absent: events are dropped by the no-op sink even after consent. Wiring a provider needs owner approval, a no-training policy and a consent-gated loader.
 - The earlier `lead_sources` sketch (with `referrer_customer_id`) was not implemented; `lead_attribution` stores origin-only referrer data instead. Deriving a referring customer from a browser URL would be an unverified identity claim.
 - Referral codes are recorded as claimed: there is no lookup, reward or approval path here, and none should be added without the owner's reward policy.
 - Lighthouse >= 90 is an acceptance criterion for 029; 029a proves build plus axe accessibility, and the Lighthouse run and CI budget gate land with 029b.

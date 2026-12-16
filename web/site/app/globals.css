@@ -242,6 +242,45 @@ a {
   font-weight: 600;
 }
 
+.inquiry-form {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: grid;
+  gap: 1rem;
+  max-width: 40rem;
+  padding: 1.5rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.field input,
+.field textarea {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  color: var(--ink);
+  font: inherit;
+  padding: 0.7rem 0.8rem;
+  width: 100%;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.form-error {
+  background: #fde4df;
+  border-left: 4px solid #a33625;
+  border-radius: 0.35rem;
+  color: #6d1c11;
+  margin: 0;
+  padding: 0.7rem 1rem;
+}
+
 .site-footer {
   border-top: 1px solid var(--line);
   color: var(--muted);
