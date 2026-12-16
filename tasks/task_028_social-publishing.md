@@ -19,7 +19,7 @@ Phase 4 · Depends on: 027, 005 · Requirements: MKTG-3, MKTG-4
 | Slice | Scope | State |
 |---|---|---|
 | 028a | PublishAdapter + Mock, per-account kill switches, token expiry, scheduling and idempotent mock publish | delivered |
-| 028b | Metrics ingestion, comment/DM triage, approval-gated replies and docs | next |
+| 028b | Metrics ingestion, comment/DM triage, approval-gated replies and docs | delivered |
 
 ## Acceptance criteria
 - Mock publish tested end to end.

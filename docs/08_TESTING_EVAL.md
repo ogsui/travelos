@@ -977,3 +977,6 @@ Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DP
 
 ## Mock publishing (task 028a)
 `tests/integration/test_social_publishing.py` proves a mock publish end-to-end (schedule an approved draft, publish when due, no republish on rerun), that the per-account kill switch blocks scheduling and is re-checked at publish time, and that token expiry blocks both scheduling and publishing without calling the adapter. All accounts and posts are synthetic; no platform API is contacted.
+
+## Social metrics and triage (task 028b)
+`tests/unit/test_social_triage.py` proves triage ordering (complaint wins over thanks/FAQ, FAQ keywords and question marks, unknown text). `tests/integration/test_social_inbox.py` proves metric ingestion is idempotent and token-gated, rejects negative/unknown values, inbox items are triaged and deduped by external reference, complaint text escalates a `human_tasks` row, message bodies are stored encrypted (`enc:v1:` prefix, plaintext absent), and replies are approval-gated with complaints/blank bodies blocked. No platform API is contacted and nothing is sent.

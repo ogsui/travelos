@@ -248,3 +248,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Token refresh is a human action; no automatic refresh or provider token endpoint is implemented.
 - Metrics ingestion, comment/DM triage and approval-gated replies are not in this slice (028b).
 - Best-time scheduling is a fixed configured time here; data-driven best times need analytics from 028b onward.
+- Real metric and inbox adapters for Meta/LinkedIn/YouTube/Threads/X remain `TODO(owner)` pending developer access, page ownership and official docs; only the mock metrics adapter and caller-supplied inbox ingestion exist.
+- Triage is a fixed keyword scan; if an LLM classifier is added later it must go through the LLM gateway with redaction and provider policy flags, and must not auto-send.
+- Reply drafting is human-written text behind `social.reply`; no reply is sent and no reply-send adapter exists.
+- Best-time scheduling and data-driven posting windows still need analytics tuning from real (owned) metric history.

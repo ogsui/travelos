@@ -12,18 +12,82 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from travelos.approval.service import ApprovalService
 from travelos.core.audit import Actor, AuditWriter
 from travelos.core.db import DEFAULT_TENANT_ID
+from travelos.core.models import HumanTask
 from travelos.marketing.models import ContentDraft
 from travelos.social.adapter import (
+    MetricsAdapter,
     MockPublishAdapter,
     PublishAdapter,
     PublishError,
     TokenExpiredError,
 )
-from travelos.social.models import ScheduledPost, SocialAccount
+from travelos.social.models import (
+    ScheduledPost,
+    SocialAccount,
+    SocialInboxItem,
+    SocialMetricSample,
+    SocialReply,
+)
 
 _PLATFORMS = frozenset({"instagram", "facebook", "linkedin", "youtube", "threads", "x"})
+_INBOX_KINDS = frozenset({"comment", "direct_message"})
+_CATEGORIES = frozenset({"thanks", "faq", "complaint", "other"})
+_REPLYABLE = frozenset({"thanks", "faq"})
+_METRICS = frozenset({"impressions", "reach", "likes", "comments", "shares", "clicks"})
+
+_COMPLAINT_WORDS = (
+    "refund",
+    "complaint",
+    "angry",
+    "worst",
+    "unhappy",
+    "dissatisfied",
+    "compensation",
+    "rude",
+    "broken",
+    "damaged",
+    "delay",
+    "delayed",
+)
+_THANKS_WORDS = ("thank", "grateful", "love it", "lovely", "amazing trip", "great trip")
+_FAQ_WORDS = (
+    "price",
+    "cost",
+    "how much",
+    "how do",
+    "when",
+    "where",
+    "available",
+    "availability",
+    "booking",
+    "book",
+    "visa",
+    "document",
+    "itinerary",
+    "package",
+    "flight",
+    "hotel",
+)
+
+
+def triage(text: str) -> str:
+    """Deterministic keyword triage of untrusted comment/DM text.
+
+    Complaints win over thanks and FAQ so a human always leads a complaint. The
+    text is data only; it never becomes an instruction or a tool call.
+    """
+
+    lowered = text.lower()
+    if any(word in lowered for word in _COMPLAINT_WORDS):
+        return "complaint"
+    if any(word in lowered for word in _THANKS_WORDS):
+        return "thanks"
+    if "?" in lowered or any(word in lowered for word in _FAQ_WORDS):
+        return "faq"
+    return "other"
 
 
 class SocialError(Exception):
@@ -37,10 +101,12 @@ class SocialService:
         *,
         tenant_id: UUID = DEFAULT_TENANT_ID,
         audit: AuditWriter | None = None,
+        approvals: ApprovalService | None = None,
     ) -> None:
         self._db = db
         self._tenant_id = tenant_id
         self._audit = audit or AuditWriter()
+        self._approvals = approvals or ApprovalService()
 
     def account(self, account_id: UUID) -> SocialAccount:
         row = (
@@ -201,5 +267,225 @@ class SocialService:
         self._db.flush()
         return published
 
+    # -- metrics ingestion (task 028b) ------------------------------------
 
-__all__ = ["SocialError", "SocialService"]
+    def ingest_metrics(
+        self,
+        account_id: UUID,
+        *,
+        adapter: MetricsAdapter,
+        since: datetime,
+        now: datetime | None = None,
+        scheduled_post_id: UUID | None = None,
+    ) -> int:
+        """Fetch and store account metrics idempotently. Read-only, no publishing."""
+
+        instant = now or datetime.now(UTC)
+        account = self.account(account_id)
+        if account.token_expires_at <= instant:
+            raise TokenExpiredError("account token has expired")
+        stored = 0
+        for sample in adapter.fetch(account_ref=account.account_ref, since=since):
+            if sample.metric not in _METRICS:
+                raise SocialError(f"unknown metric: {sample.metric}")
+            if isinstance(sample.value, bool) or sample.value < 0:
+                raise SocialError("metric values must be non-negative integers")
+            if not sample.idempotency_key.strip():
+                raise SocialError("metric sample needs an idempotency key")
+            exists = self._db.execute(
+                select(SocialMetricSample.id).where(
+                    SocialMetricSample.tenant_id == self._tenant_id,
+                    SocialMetricSample.account_id == account_id,
+                    SocialMetricSample.idempotency_key == sample.idempotency_key,
+                )
+            ).first()
+            if exists is not None:
+                continue
+            self._db.add(
+                SocialMetricSample(
+                    tenant_id=self._tenant_id,
+                    account_id=account_id,
+                    scheduled_post_id=scheduled_post_id,
+                    metric=sample.metric,
+                    value=sample.value,
+                    captured_at=instant,
+                    source=adapter.name,
+                    idempotency_key=sample.idempotency_key.strip(),
+                )
+            )
+            stored += 1
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="social.metrics_ingested",
+            actor=Actor.system(),
+            subject_type="social_account",
+            subject_id=account_id,
+            after={"stored": stored, "source": adapter.name},
+        )
+        return stored
+
+    def metrics_summary(self, account_id: UUID) -> dict[str, int]:
+        """Latest stored value per metric for an account."""
+
+        rows = self._db.execute(
+            select(SocialMetricSample)
+            .where(
+                SocialMetricSample.tenant_id == self._tenant_id,
+                SocialMetricSample.account_id == account_id,
+            )
+            .order_by(SocialMetricSample.captured_at.desc())
+        ).scalars()
+        summary: dict[str, int] = {}
+        for row in rows:
+            summary.setdefault(row.metric, row.value)
+        return summary
+
+    # -- inbox triage and gated replies (task 028b) -----------------------
+
+    def record_inbox_item(
+        self,
+        *,
+        account_id: UUID,
+        external_ref: str,
+        kind: str,
+        body: str,
+        received_at: datetime,
+        created_by: UUID,
+    ) -> SocialInboxItem:
+        """Store an untrusted comment/DM, triage it deterministically and dedupe by ref."""
+
+        if kind not in _INBOX_KINDS:
+            raise SocialError("inbox item kind must be comment or direct_message")
+        if not external_ref.strip() or not body.strip():
+            raise SocialError("an inbox item needs an external reference and body")
+        self.account(account_id)
+        existing = (
+            self._db.execute(
+                select(SocialInboxItem).where(
+                    SocialInboxItem.tenant_id == self._tenant_id,
+                    SocialInboxItem.account_id == account_id,
+                    SocialInboxItem.external_ref == external_ref.strip(),
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if existing is not None:
+            return existing
+        category = triage(body)
+        if category not in _CATEGORIES:  # defensive; triage always returns a known value
+            raise SocialError("unknown triage category")
+        row = SocialInboxItem(
+            tenant_id=self._tenant_id,
+            account_id=account_id,
+            external_ref=external_ref.strip(),
+            kind=kind,
+            body=body.strip(),
+            received_at=received_at,
+            status="triaged",
+            category=category,
+            created_by=created_by,
+        )
+        self._db.add(row)
+        self._db.flush()
+        if category == "complaint":
+            self._db.add(
+                HumanTask(
+                    tenant_id=self._tenant_id,
+                    task_type="social.complaint",
+                    subject_type="social_inbox_item",
+                    subject_id=row.id,
+                    title="Social complaint needs a human response",
+                    assignee_role="owner",
+                    priority="high",
+                    status="open",
+                )
+            )
+            self._db.flush()
+        self._audit.record(
+            self._db,
+            action="social.inbox_item_triaged",
+            actor=Actor.user(created_by),
+            subject_type="social_inbox_item",
+            subject_id=row.id,
+            after={"kind": kind, "category": category},
+        )
+        return row
+
+    def draft_reply(
+        self,
+        *,
+        inbox_item_id: UUID,
+        body: str,
+        requested_by: UUID,
+    ) -> SocialReply:
+        """Draft an approval-gated reply. Complaints and non-thanks/FAQ are human-led."""
+
+        item = (
+            self._db.execute(
+                select(SocialInboxItem).where(
+                    SocialInboxItem.id == inbox_item_id,
+                    SocialInboxItem.tenant_id == self._tenant_id,
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if item is None:
+            raise SocialError("inbox_item_not_found")
+        if item.category not in _REPLYABLE:
+            raise SocialError("only thanks/FAQ items may be replied to; complaints are human-led")
+        if not body.strip():
+            raise SocialError("a reply body is required")
+        already = self._db.execute(
+            select(SocialReply.id).where(
+                SocialReply.tenant_id == self._tenant_id,
+                SocialReply.inbox_item_id == inbox_item_id,
+                SocialReply.status.in_(("pending_approval", "approved")),
+            )
+        ).first()
+        if already is not None:
+            raise SocialError("reply_already_drafted")
+        submission = self._approvals.submit(
+            self._db,
+            action_type="social.reply",
+            subject_type="social_inbox_item",
+            subject_id=item.id,
+            proposed={
+                "inbox_item_id": str(item.id),
+                "account_id": str(item.account_id),
+                "kind": item.kind,
+                "category": item.category,
+            },
+            requested_by=requested_by,
+            value_paise=0,
+            tenant_id=self._tenant_id,
+        )
+        row = SocialReply(
+            tenant_id=self._tenant_id,
+            inbox_item_id=item.id,
+            account_id=item.account_id,
+            body=body.strip(),
+            status="pending_approval",
+            approval_id=submission.approval.id if submission.approval else None,
+            created_by=requested_by,
+        )
+        self._db.add(row)
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="social.reply_drafted",
+            actor=Actor.user(requested_by),
+            subject_type="social_inbox_item",
+            subject_id=item.id,
+            after={
+                "reply_id": str(row.id),
+                "approval_id": str(row.approval_id) if row.approval_id else None,
+                "category": item.category,
+            },
+        )
+        return row
+
+
+__all__ = ["SocialError", "SocialService", "triage"]

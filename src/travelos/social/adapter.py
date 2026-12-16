@@ -7,6 +7,9 @@ a secret value.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol, runtime_checkable
 
 
@@ -16,6 +19,38 @@ class PublishError(Exception):
 
 class TokenExpiredError(PublishError):
     """The stored token pointer's validity has elapsed; refresh by a human."""
+
+
+@dataclass(frozen=True, slots=True)
+class MetricSample:
+    """One account-level metric reading. Counts are non-negative integers."""
+
+    metric: str
+    value: int
+    idempotency_key: str
+
+
+@runtime_checkable
+class MetricsAdapter(Protocol):
+    @property
+    def name(self) -> str: ...
+
+    def fetch(self, *, account_ref: str, since: datetime) -> Sequence[MetricSample]: ...
+
+
+class MockMetricsAdapter:
+    """Returns caller-supplied synthetic samples; no network call."""
+
+    def __init__(self, samples: Sequence[MetricSample]) -> None:
+        self._samples = tuple(samples)
+
+    @property
+    def name(self) -> str:
+        return "mock"
+
+    def fetch(self, *, account_ref: str, since: datetime) -> Sequence[MetricSample]:
+        del account_ref, since
+        return self._samples
 
 
 @runtime_checkable
@@ -47,4 +82,12 @@ class MockPublishAdapter:
         return result
 
 
-__all__ = ["MockPublishAdapter", "PublishAdapter", "PublishError", "TokenExpiredError"]
+__all__ = [
+    "MetricSample",
+    "MetricsAdapter",
+    "MockMetricsAdapter",
+    "MockPublishAdapter",
+    "PublishAdapter",
+    "PublishError",
+    "TokenExpiredError",
+]
