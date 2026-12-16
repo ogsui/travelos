@@ -15,6 +15,12 @@ Phase 4 · Depends on: 009, 027 · Requirements: SEO-1, CH-3
 - Next.js site: home, destination pages, packages, inquiry form, WhatsApp click-to-chat, consent banner and privacy notice.
 - UTM/referral capture to lead sources; analytics events; fast and SEO-friendly.
 
+## Slices
+| Slice | Scope | State |
+|---|---|---|
+| 029a | Public site shell (`web/site`): home, destination and package pages with synthetic placeholder copy, consent banner + privacy notice, WhatsApp click-to-chat, SEO metadata/sitemap/robots, axe + Playwright tests, consent-gated no-op analytics helper | delivered |
+| 029b | Inquiry form, backend UTM/campaign/referrer/referral capture + migration, form-to-inquiry with attribution (test), consent-gated analytics events, Lighthouse/a11y gate, CI job | not started |
+
 ## Acceptance criteria
 - Form submissions create inquiries with attribution (test).
 - Lighthouse >= 90 (performance, SEO, accessibility).

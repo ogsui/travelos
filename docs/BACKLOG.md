@@ -252,3 +252,9 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Triage is a fixed keyword scan; if an LLM classifier is added later it must go through the LLM gateway with redaction and provider policy flags, and must not auto-send.
 - Reply drafting is human-written text behind `social.reply`; no reply is sent and no reply-send adapter exists.
 - Best-time scheduling and data-driven posting windows still need analytics tuning from real (owned) metric history.
+- The public site is entirely synthetic placeholder content: domain, logo, brand name, approved copy, licensed imagery and a real contact/data-protection address remain owner-supplied (`TODO(owner)`).
+- `SITE_URL` and `WHATSAPP_NUMBER` are unset by default; an unset WhatsApp number renders a configuration note instead of an invented number, and the site URL falls back to a local origin.
+- No numeric price is shown publicly; packages say "Price on request" until a verified, unexpired quote snapshot can back a public price (027a rule).
+- No analytics provider is wired; `lib/analytics.ts` is a consent-gated no-op. A real provider must sit behind the same gate and must not load before consent.
+- The inquiry form, UTM/referrer/referral capture, form-to-inquiry attribution and consent-gated analytics events are 029b.
+- Lighthouse >= 90 is an acceptance criterion for 029; 029a proves build plus axe accessibility, and the Lighthouse run and CI budget gate land with 029b.

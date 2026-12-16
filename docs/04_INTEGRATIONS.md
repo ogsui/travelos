@@ -125,6 +125,12 @@ Meta Business verification + WhatsApp Business number and templates · Meta deve
 5. Which authorized operator completes Meta OTP/MFA or review challenges, and what is the escalation path if the number is restricted?
 
 
+## Public site (task 029a)
+- The public site is a separate Next.js app (`web/site`) that calls no backend in this slice: pages are static placeholders and no inquiry is submitted yet (029b adds the form and attribution).
+- WhatsApp is a plain click-to-chat deep link (`https://wa.me/<number>?text=...`) opened by the visitor in their own app. It is not the Cloud API adapter, sends nothing from the system and needs no template or 24-hour window.
+- `WHATSAPP_NUMBER` supplies the number in international digits. It is unset by default, and an unset value renders a configuration note rather than an invented number. `SITE_URL` supplies the canonical origin; unset it falls back to a local origin.
+- `TODO(owner)`: the public WhatsApp number (and whether it is the same number as the Cloud API WABA), the production domain, the brand name/logo, approved page copy, licensed imagery, and a real contact/data-protection address for the privacy notice.
+
 ## Payment API (task 019b)
 `POST /payments/schedules`, `POST /payments/links`, `GET /payments/links/{id}`, `POST /payments/refunds`, `POST /payments/refunds/{id}/executed` and `GET /payments/refunds` require `BILLING_WRITE` for changes and `BILLING_READ` for reads. `POST /payments/webhook` is public but requires `X-Payment-Signature` (HMAC-SHA256 over the raw body) and `PAYMENT_WEBHOOK_SECRET`; an unset secret answers `503 payment_webhook_not_configured`. The mock gateway never contacts a network, and no endpoint sends a message or moves money.
 

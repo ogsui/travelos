@@ -87,6 +87,43 @@ jobs:
       - name: Full workflow browser tests
         run: npm run e2e:flows
 
+  site:
+    name: public site
+    runs-on: ubuntu-latest
+    env:
+      MODE: test
+    defaults:
+      run:
+        working-directory: web/site
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/site/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test
+
+      - name: Build
+        run: npm run build
+
+      - name: Browser and accessibility tests
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e
+
   secrets:
     name: secret scan
     runs-on: ubuntu-latest

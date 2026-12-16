@@ -4,7 +4,7 @@ COMPOSE ?= docker compose
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down build logs seed test test-unit test-integration lint format typecheck check eval eval-inquiry eval-sales web-install web-check web-e2e web-e2e-flows replay shadow
+.PHONY: help up down build logs seed test test-unit test-integration lint format typecheck check eval eval-inquiry eval-sales web-install web-check web-e2e web-e2e-flows site-install site-check site-e2e replay shadow
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -73,3 +73,13 @@ web-e2e: ## Run the dashboard Playwright suite (installs Chromium once)
 
 web-e2e-flows: ## Run the full approve/reject/draft/escalate browser suite against the mock API
 	cd web/dashboard && npx playwright install chromium && npm run e2e:flows
+
+site-install: ## Install public site dependencies
+	cd web/site && npm install
+
+site-check: ## Lint, typecheck, test and build the public site
+	cd web/site && npm run lint && npm run typecheck && npm run test && npm run build
+
+site-e2e: ## Run the public site Playwright suite (browser + accessibility)
+	cd web/site && npx playwright install chromium && npm run e2e
+
