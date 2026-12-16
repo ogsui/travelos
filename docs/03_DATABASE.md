@@ -35,7 +35,7 @@
 - `requirements` (inquiry_id, version, data JSONB (schema-validated), field_confidence JSONB, source_spans JSONB, missing_fields JSONB, prompt_name, prompt_version, provider, model, llm_call_id)
 - `message_drafts` (inquiry_id, conversation_id, contact_id, approval_id UNIQUE, channel, body(enc), kind clarification|acknowledgement|sales_reply, template_key, question_codes, status draft|approved|rejected|sent, created_by, sent_at) - customer-facing text that is waiting for a human; no sender exists yet
 - `conversation_handoffs` (inquiry_id, conversation_id, human_task_id UNIQUE, triggers JSONB, summary(enc), summary_version, created_by) - why a conversation went to a human and the encrypted staff summary
-- `lead_sources` (channel, campaign_id, utm JSONB, referral_code, referrer_customer_id)
+- `lead_attribution` (inquiry_id UNIQUE per tenant, utm_source, utm_medium, utm_campaign, utm_term, utm_content, referrer (origin only), referral_code, captured_at) — migration `0039`; exactly one row per web-form inquiry, including when the visitor supplied no campaign data. This supersedes the earlier `lead_sources` sketch: a referring customer id is not inferred from a URL and a referrer's query string is never stored.
 
 ## Suppliers, market, pricing
 - `suppliers` (name, type, adapter, status active|disabled|unavailable, credentials_ref) — one row per adapter per tenant; `credentials_ref` is a secret-store pointer, never a credential. Registered by `SupplierCatalog` on the first search; an adapter-class change is refused.

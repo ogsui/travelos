@@ -100,6 +100,7 @@ Meta Business verification + WhatsApp Business number and templates · Meta deve
 - `POST /channels/web-form` normalizes visitor messages through the channel service. It accepts no CRM identifiers and never links an unverified email/phone claim to a customer or contact.
 - Accepted message bodies are encrypted at rest. Name, email and phone form fields are validated in memory but not stored; submissions do not grant consent or trigger outbound acknowledgements.
 - A honeypot and 5-per-10-minute source limiter guard intake. Test mode uses an in-memory limiter; shadow/live use the atomic Redis limiter. The direct connection address is keyed before it is used as the limiter key; forwarded headers are ignored.
+- 029b1: the same endpoint accepts UTM fields, a referrer and a referral code. A fresh submission creates an `inquiries` row and one `lead_attribution` row (CH-3). Referrer is reduced to its origin; referral codes are recorded as claimed, not resolved against a CRM record. The site form that will post these fields is 029b2.
 
 ## Email channel adapter (task 009c)
 - `EmailChannelAdapter` implements the `ChannelAdapter` protocol for inbound RFC 2822 parsing and outbound delivery.

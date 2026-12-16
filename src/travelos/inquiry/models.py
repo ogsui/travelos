@@ -22,6 +22,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     event,
+    func,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -86,6 +87,37 @@ class Inquiry(BaseTable):
         Index("ix_inquiries_tenant_customer", "tenant_id", "customer_id", "created_at"),
         Index("ix_inquiries_conversation", "conversation_id"),
         Index("ix_inquiries_duplicate_of", "duplicate_of_inquiry_id"),
+    )
+
+
+class LeadAttribution(BaseTable):
+    """Source attribution stored on a lead that came from the public form.
+
+    Every web-form inquiry gets exactly one row, even when the visitor supplied
+    no campaign data, so a lead can always be attributed (or explicitly
+    unattributed). Values are visitor claims, not verified campaign records.
+    """
+
+    __tablename__ = "lead_attribution"
+
+    inquiry_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("inquiries.id", ondelete="CASCADE"), nullable=False
+    )
+    utm_source: Mapped[str | None] = mapped_column(String(200))
+    utm_medium: Mapped[str | None] = mapped_column(String(200))
+    utm_campaign: Mapped[str | None] = mapped_column(String(200))
+    utm_term: Mapped[str | None] = mapped_column(String(200))
+    utm_content: Mapped[str | None] = mapped_column(String(200))
+    referrer: Mapped[str | None] = mapped_column(String(500))
+    referral_code: Mapped[str | None] = mapped_column(String(64))
+    captured_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "inquiry_id", name="uq_lead_attribution_inquiry"),
+        Index("ix_lead_attribution_campaign", "tenant_id", "utm_campaign"),
+        Index("ix_lead_attribution_referral", "tenant_id", "referral_code"),
     )
 
 

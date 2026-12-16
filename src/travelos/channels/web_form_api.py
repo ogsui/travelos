@@ -7,16 +7,24 @@ from typing import Annotated, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 from sqlalchemy.orm import Session
 
-from travelos.api.deps import get_db
+from travelos.api.deps import get_audit_writer, get_db
 from travelos.channels.web_form import (
     RateLimitStore,
     WebFormRateLimited,
     WebFormRateLimitUnavailable,
     WebFormService,
 )
+from travelos.core.audit import AuditWriter
+from travelos.inquiry.attribution import (
+    LeadAttribution,
+    clean_attribution_value,
+    clean_referral_code,
+    clean_referrer,
+)
+from travelos.inquiry.attribution_service import link_web_form_submission
 
 router = APIRouter(prefix="/channels", tags=["channels"])
 _EMAIL_SHAPE = re.compile(r"^[^\s@]{1,64}@[^\s@.]{1,63}(?:\.[^\s@.]{1,63})+$")
@@ -31,6 +39,29 @@ class WebFormSubmissionIn(BaseModel):
     phone: Annotated[str | None, Field(default=None, max_length=40)]
     message: Annotated[str, Field(min_length=1, max_length=5000)]
     website: Annotated[str, Field(default="", max_length=500)]
+
+    # CH-3: UTM/campaign, referrer and referral code are captured on every lead.
+    utm_source: Annotated[str | None, Field(default=None, max_length=200)] = None
+    utm_medium: Annotated[str | None, Field(default=None, max_length=200)] = None
+    utm_campaign: Annotated[str | None, Field(default=None, max_length=200)] = None
+    utm_term: Annotated[str | None, Field(default=None, max_length=200)] = None
+    utm_content: Annotated[str | None, Field(default=None, max_length=200)] = None
+    referrer: Annotated[str | None, Field(default=None, max_length=500)] = None
+    referral_code: Annotated[str | None, Field(default=None, max_length=64)] = None
+
+    @field_validator(
+        "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "referral_code"
+    )
+    @classmethod
+    def clean_bounded_attribution(cls, value: str | None, info: ValidationInfo) -> str | None:
+        if info.field_name == "referral_code":
+            return clean_referral_code(value)
+        return clean_attribution_value(value, field=info.field_name or "attribution")
+
+    @field_validator("referrer")
+    @classmethod
+    def clean_referrer_origin(cls, value: str | None) -> str | None:
+        return clean_referrer(value)
 
     @field_validator("email")
     @classmethod
@@ -83,6 +114,7 @@ def submit_web_form(
     payload: WebFormSubmissionIn,
     request: Request,
     db: Annotated[Session, Depends(get_db)],
+    audit: Annotated[AuditWriter, Depends(get_audit_writer)],
     limiter: Annotated[RateLimitStore, Depends(_rate_limiter)],
 ) -> WebFormSubmissionOut:
     # Honeypot responses intentionally match successful responses and create no records.
@@ -100,5 +132,20 @@ def submit_web_form(
         raise HTTPException(status_code=429, detail="submission_rate_limited") from exc
     except WebFormRateLimitUnavailable as exc:
         raise HTTPException(status_code=503, detail="submission_temporarily_unavailable") from exc
+    if not result.duplicate:
+        link_web_form_submission(
+            db,
+            result=result,
+            attribution=LeadAttribution(
+                utm_source=payload.utm_source,
+                utm_medium=payload.utm_medium,
+                utm_campaign=payload.utm_campaign,
+                utm_term=payload.utm_term,
+                utm_content=payload.utm_content,
+                referrer=payload.referrer,
+                referral_code=payload.referral_code,
+            ),
+            audit=audit,
+        )
     db.commit()
     return WebFormSubmissionOut(duplicate=result.duplicate)
