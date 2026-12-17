@@ -49,7 +49,7 @@ Levels live in `autonomy_policies` and are enforced by the ActionPolicy layer. D
 | Social post: evergreen, no price/offer | A1 | A2 | |
 | Social post: price/offer/claim | A1 | — | Price accuracy check mandatory |
 | Reply to comments/DMs | A1 | A2 for simple thanks/FAQ | |
-| SEO article/page publish | A1 | — | Fact-check + sources required |
+| SEO article/page publish | A1 | — | Fact-check + sources required; visa/legal pages also need staff verification and a daily publish cap supplied by the owner |
 | Public site content/deploy | A1 | — | Every page is a placeholder until owner approves copy, logo and domain |
 | Ad campaign create/edit | A1 | — | |
 | Ad budget increase | A0/A1 (owner) | — | **LOCKED**; hard caps in code |

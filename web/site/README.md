@@ -23,6 +23,9 @@ and destinations are marked `TODO(owner)`; nothing is approved for publishing
   drops every event unless consent is `granted` (no-op sink, no provider).
 - `components/inquiry-form.tsx` — posts to the existing public
   `POST /channels/web-form` endpoint; submission grants no marketing consent.
+- `lib/seo-pages.ts` + `app/content/[slug]/page.tsx` — render only A1-approved,
+  sourced pages from `GET /seo/pages`, with JSON-LD and sitemap entries. An
+  unreachable or unconfigured API yields no pages, never invented content.
 
 ## Commands
 

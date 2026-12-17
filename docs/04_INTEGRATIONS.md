@@ -133,6 +133,11 @@ Meta Business verification + WhatsApp Business number and templates · Meta deve
 - 029b2: `/inquiry` posts the existing public form payload to `${API_BASE_URL}/channels/web-form`. `API_BASE_URL` is read on the server and passed to the client form; when it is unset the form shows a configuration note and cannot submit. No endpoint, auth flow or API host is invented. UTM/referrer/referral values are captured from the landing URL into `sessionStorage` and forwarded to 029b1's attribution columns. Submitting does not grant marketing consent and sends no outbound message.
 - `TODO(owner)`: the public WhatsApp number (and whether it is the same number as the Cloud API WABA), the production domain, the production `API_BASE_URL`, the brand name/logo, approved page copy, licensed imagery, and a real contact/data-protection address for the privacy notice.
 
+## Search Console port (task 030)
+- `SearchConsolePort` exposes `top_queries(since, limit)`. The only implementation is `MockSearchConsole`, which returns deterministic synthetic queries and never calls Google.
+- `search_console_port(enabled)` raises `SearchConsoleConfigError` with `NEEDS_CONFIG` when the owner has not enabled this source; no real endpoint, scope, property id or auth flow is invented.
+- `TODO(owner)`: which Search Console property and service account are authorized, the official API scopes/quotas, and where the credential pointer is stored. Until answered, topic ideas from own inquiries remain available from the local database.
+
 ## Payment API (task 019b)
 `POST /payments/schedules`, `POST /payments/links`, `GET /payments/links/{id}`, `POST /payments/refunds`, `POST /payments/refunds/{id}/executed` and `GET /payments/refunds` require `BILLING_WRITE` for changes and `BILLING_READ` for reads. `POST /payments/webhook` is public but requires `X-Payment-Signature` (HMAC-SHA256 over the raw body) and `PAYMENT_WEBHOOK_SECRET`; an unset secret answers `503 payment_webhook_not_configured`. The mock gateway never contacts a network, and no endpoint sends a message or moves money.
 

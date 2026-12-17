@@ -15,6 +15,11 @@ Phase 4 · Depends on: 027, 029 · Requirements: SEO-2, SEO-3
 - Fact-check queue for humans; uniqueness/quality checks; sitemap, schema.org, refresh jobs.
 - Throttle publishing volume to avoid thin/scaled content.
 
+## Slices
+| Slice | Scope | State |
+|---|---|---|
+| 030 | Mock-only Search Console port + inquiry ideas, sourced/gated SEO pages + migration, fact-check queue, uniqueness/quality gates, A1 publish throttle, public read endpoint, site content pages + JSON-LD/sitemap, refresh job, tests/docs | delivered |
+
 ## Acceptance criteria
 - Pages without sources cannot be published (test).
 - Duplicate/near-duplicate detection.

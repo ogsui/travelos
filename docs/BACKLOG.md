@@ -262,3 +262,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - The earlier `lead_sources` sketch (with `referrer_customer_id`) was not implemented; `lead_attribution` stores origin-only referrer data instead. Deriving a referring customer from a browser URL would be an unverified identity claim.
 - Referral codes are recorded as claimed: there is no lookup, reward or approval path here, and none should be added without the owner's reward policy.
 - Lighthouse >= 90 is an acceptance criterion for 029; 029a proves build plus axe accessibility, and the Lighthouse run and CI budget gate land with 029b.
+- Search Console access, official API docs, an authorized property and a credential pointer are still owner-supplied; the port fails closed with NEEDS_CONFIG and only the mock exists.
+- Publish caps, duplicate thresholds and minimum word counts are caller-supplied policy values; the owner must set them before real publishing. No default business policy is invented.
+- The recurring scheduler for `make seo-refresh` is not wired; refresh tasks are created by the CLI or a service call. A Celery beat entry needs owner confirmation of cadence.
+- JSON-LD is a single Article block per page; FAQPage rich-result markup needs structured Q&A content, which this task does not invent.

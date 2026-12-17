@@ -42,6 +42,7 @@ EXPECTED_ROUTES = {
     ("POST", "/crm/merges/{approval_id}/undo"),
     ("GET", "/crm/timeline"),
     ("POST", "/channels/web-form"),
+    ("GET", "/seo/pages"),
     ("GET", "/channels/whatsapp/webhook"),
     ("POST", "/channels/whatsapp/webhook"),
     ("POST", "/inquiries"),

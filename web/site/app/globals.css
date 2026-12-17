@@ -281,6 +281,12 @@ a {
   padding: 0.7rem 1rem;
 }
 
+.content-body {
+  font-size: 1.05rem;
+  max-width: 70ch;
+  white-space: pre-wrap;
+}
+
 .site-footer {
   border-top: 1px solid var(--line);
   color: var(--muted);
