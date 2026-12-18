@@ -8,6 +8,7 @@ const ITEMS = [
   { href: "/approvals", label: "Approvals" },
   { href: "/inbox", label: "Inbox" },
   { href: "/ads", label: "Ads" },
+  { href: "/analytics", label: "Analytics" },
 ];
 
 const CONTROL_ROLES = new Set(["owner", "admin"]);

@@ -104,7 +104,7 @@
 - `ad_accounts` · `ad_campaigns` (platform, external_id, state, budgets JSONB, caps JSONB) · `ad_metrics` (campaign_id, date, spend_paise, clicks, leads, bookings)
 
 ## Analytics
-Materialized views/marts: funnel_by_day, revenue_margin_by_product, lead_source_roi, campaign_roi, agent_performance, outstanding_payments, repeat_rate, response_times.
+Read models (task 033) computed on demand from the operational tables, not stored materialized views: `funnel_by_day`, `revenue_margin_by_product`, `lead_source_roi`, `campaign_roi`, `agent_performance`, `outstanding_payments`, `repeat_rate` and `response_times`. This keeps totals tied to the append-only ledger and avoids a stale derived table that would need its own audit trail. Money is integer paise; ratios are integer basis points, never floats.
 
 ## Indexes & constraints to get right early
 Unique: `messages(channel, external_id)`, `payments(gateway_ref)`, `invoices(series, number)`, `idempotency_keys(key, scope)`. FK everywhere. Partial indexes on `state` for hot queues (pending approvals, open quotes). CHECK: amounts >= 0, `consents.withdrawn_at >= granted_at`, `testimonials.consent_ref NOT NULL`.

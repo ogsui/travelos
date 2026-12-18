@@ -4,8 +4,10 @@ Next.js (App Router, TypeScript strict) staff dashboard. Task 017 provides the
 shell, sign-in, approval queue/review, inbox with edit-in-place, the owner
 kill-switch panel at `/controls`, axe checks and the full
 approve/edit/reject/escalate browser suite. Later slices add the read-only
-`/ads` view of campaigns and offline conversions (031b). All data comes from the
-server-side API client; the browser only holds an httpOnly session cookie.
+`/ads` view of campaigns and offline conversions (031b) and the `/analytics`
+overview (033), where margin figures are removed by the API for non-finance
+roles. All data comes from the server-side API client; the browser only holds an
+httpOnly session cookie.
 
 ## Local commands
 

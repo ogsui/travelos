@@ -277,3 +277,5 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Consent claims are unverified: a human must create a real CRM consent record only after contact identity is confirmed.
 - Identity matches are suggestions only; the LOCKED CRM merge approval flow is the only way to combine customers.
 - Weighted or probabilistic identity matching is not implemented; fingerprint equality keeps suggestions explainable.
+- Funnel counts use current inquiry states grouped by creation day; there is no append-only state-transition table, so historical stage timing is not yet available.
+- Campaign ROI uses ad spend and recorded conversions; no real ad platform data is uploaded.

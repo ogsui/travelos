@@ -17,6 +17,7 @@ MFA_ROLES = {"owner", "admin"}
 # The single registry the completeness test enforces. Adding a route without
 # updating this map (and its access tests) fails the suite.
 EXPECTED_ROUTES = {
+    ("GET", "/analytics/summary"),
     ("GET", "/ads/campaigns"),
     ("GET", "/ads/conversions"),
     ("GET", "/health"),
