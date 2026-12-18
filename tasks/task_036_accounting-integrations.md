@@ -14,6 +14,11 @@ Phase 5 · Depends on: 021 · Requirements: BIL-4
 ## Scope
 - Update the master workbook (openpyxl) on invoice issue; monthly accountant pack; Tally/Zoho export formats; payments vs supplier invoices reconciliation report.
 
+## Slice
+| Slice | Scope | State |
+|---|---|---|
+| 036 | Fail-closed mock workbook port, idempotent invoice/period/reconciliation exports + migration, CLI, tests/docs | delivered (owner layout check pending) |
+
 ## Acceptance criteria
 - Workbook output matches the owner's existing layout (side-by-side check).
 - Re-running an export is idempotent.

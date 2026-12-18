@@ -284,3 +284,6 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Recurrence for `manager-run` is not wired to a scheduler; the stuck-age threshold is a CLI argument.
 - Urgent paging has no real adapter: on-call rotation and pager credentials are owner-supplied.
 - Graduation proposals do not change `autonomy_policies`; the owner must use the existing owner-only policy endpoint to apply a level change.
+- The owner must supply the master Excel/tax workbook, Tally/Zoho format specs and accountant sign-off before a real export can be enabled.
+- The workbook side-by-side acceptance check is pending: the neutral export rows are not a substitute for the owner layout.
+- Reconciliation groups totals by currency; per-invoice matching rules are owner-supplied and not implemented.

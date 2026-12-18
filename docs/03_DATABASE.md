@@ -104,6 +104,8 @@
 - `ad_accounts` · `ad_campaigns` (platform, external_id, state, budgets JSONB, caps JSONB) · `ad_metrics` (campaign_id, date, spend_paise, clicks, leads, bookings)
 
 ## Analytics
+`accounting_exports` (kind, subject_id, idempotency_key UNIQUE per tenant/kind, external_ref, row_count, created_by) — migration `0046`; an idempotent record per export target, with no real file path or workbook layout stored.
+
 `manager_alerts` (kind, subject_type/id, severity, status, reason_codes JSONB, details JSONB — unique per tenant/kind/subject/open status) and `graduation_proposals` (action_type, direction, from/to_level, reason_codes JSONB, evidence JSONB, status, decided_by/at) — migration `0045`; proposals never modify `autonomy_policies`.
 
 `analytics_digests` (period_start/end, body, metric_count, created_by) and `analytics_recommendations` (kind, reason_codes JSONB, metric_refs JSONB, status, approval_id, applied_by/at) — migration `0044`; `message_drafts.kind` now also accepts `digest`. Digests contain only traced query numbers, and a recommendation cannot be applied without a recorded human id and time.
