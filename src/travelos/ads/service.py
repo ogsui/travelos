@@ -17,13 +17,26 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from travelos.ads.adapters import AdAction, AdsAdapter, ads_adapter
-from travelos.ads.models import AdBudgetChange, AdCampaign, AdCreative, AdSpend
+from travelos.ads.attribution import assign_variant, attribution_key, validate_variants
+from travelos.ads.models import (
+    AdAbTest,
+    AdBudgetChange,
+    AdCampaign,
+    AdConversion,
+    AdCreative,
+    AdSpend,
+)
 from travelos.approval.models import ApprovalRequest
 from travelos.approval.service import ApprovalService
+from travelos.booking.models import Booking
 from travelos.core.audit import Actor, AuditWriter
 from travelos.core.clock import Clock, SystemClock
 from travelos.core.db import DEFAULT_TENANT_ID
 from travelos.core.models import HumanTask
+from travelos.inquiry.attribution import LeadAttribution
+from travelos.inquiry.models import Inquiry
+from travelos.inquiry.models import LeadAttribution as LeadAttributionRow
+from travelos.quotes.records import QuoteRecord
 
 _PLATFORMS = frozenset({"google", "meta"})
 _KINDS = frozenset({"text", "image_ref"})
@@ -400,6 +413,211 @@ class AdsService:
         )
         self._db.flush()
         return tuple(reasons)
+
+    # -- A/B tests and offline conversions --------------------------------
+
+    def create_ab_test(
+        self,
+        campaign_id: UUID,
+        *,
+        name: str,
+        variants: Sequence[str],
+        created_by: UUID,
+    ) -> AdAbTest:
+        campaign = self._campaign(campaign_id)
+        if campaign.status != "active" or not name.strip():
+            raise AdsStateError("campaign_not_active")
+        cleaned = validate_variants(variants)
+        submission = self._approvals.submit(
+            self._db,
+            action_type="ads.campaign_edit",
+            subject_type="ad_ab_test",
+            proposed={
+                "campaign_id": str(campaign.id),
+                "name": name.strip()[:200],
+                "variants": list(cleaned),
+            },
+            requested_by=created_by,
+            value_paise=0,
+            tenant_id=self._tenant_id,
+        )
+        test = AdAbTest(
+            tenant_id=self._tenant_id,
+            campaign_id=campaign.id,
+            name=name.strip()[:200],
+            variants=list(cleaned),
+            status="pending_approval",
+            approval_id=submission.approval.id if submission.approval is not None else None,
+            created_by=created_by,
+        )
+        self._db.add(test)
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="ads.ab_test_created",
+            actor=Actor.user(created_by),
+            subject_type="ad_ab_test",
+            subject_id=test.id,
+            after={"variants": list(cleaned)},
+        )
+        self._db.flush()
+        return test
+
+    def start_ab_test(self, test_id: UUID, *, actor_id: UUID) -> AdAbTest:
+        test = self._db.execute(
+            select(AdAbTest).where(AdAbTest.id == test_id, AdAbTest.tenant_id == self._tenant_id)
+        ).scalar_one_or_none()
+        if test is None or test.status != "pending_approval" or test.approval_id is None:
+            raise AdsStateError("approval_required")
+        approval = self._db.get(ApprovalRequest, test.approval_id)
+        if approval is None or approval.status != "approved" or approval.final != approval.proposed:
+            raise AdsStateError("approval_required")
+        test.status = "running"
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="ads.ab_test_started",
+            actor=Actor.user(actor_id),
+            subject_type="ad_ab_test",
+            subject_id=test.id,
+        )
+        self._db.flush()
+        return test
+
+    def assign_variant(self, test_id: UUID, subject_id: UUID) -> str:
+        test = self._db.execute(
+            select(AdAbTest).where(AdAbTest.id == test_id, AdAbTest.tenant_id == self._tenant_id)
+        ).scalar_one_or_none()
+        if test is None or test.status != "running":
+            raise AdsStateError("ab_test_not_running")
+        return assign_variant(test.id, subject_id, test.variants)
+
+    def record_conversion(
+        self,
+        booking_id: UUID,
+        campaign_id: UUID,
+        *,
+        created_by: UUID,
+        now: datetime,
+    ) -> AdConversion:
+        """Attribute one confirmed booking using stored lead-attribution facts."""
+
+        booking = self._db.execute(
+            select(Booking).where(Booking.id == booking_id, Booking.tenant_id == self._tenant_id)
+        ).scalar_one_or_none()
+        if booking is None or booking.state != "CONFIRMED":
+            raise AdsStateError("booking_not_confirmed")
+        campaign = self._campaign(campaign_id)
+        if campaign.status not in {"active", "paused"}:
+            raise AdsStateError("campaign_not_active")
+        if booking.currency != campaign.currency:
+            raise AdsStateError("currency_mismatch")
+        existing = self._db.execute(
+            select(AdConversion).where(
+                AdConversion.tenant_id == self._tenant_id,
+                AdConversion.booking_id == booking.id,
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            return existing
+
+        attribution: LeadAttribution | None = None
+        quote = self._db.execute(
+            select(QuoteRecord).where(
+                QuoteRecord.id == booking.quote_id, QuoteRecord.tenant_id == self._tenant_id
+            )
+        ).scalar_one_or_none()
+        if quote is not None and quote.inquiry_id is not None:
+            inquiry = self._db.get(Inquiry, quote.inquiry_id)
+            if inquiry is not None and inquiry.tenant_id == self._tenant_id:
+                row = self._db.execute(
+                    select(LeadAttributionRow).where(
+                        LeadAttributionRow.tenant_id == self._tenant_id,
+                        LeadAttributionRow.inquiry_id == inquiry.id,
+                    )
+                ).scalar_one_or_none()
+                if row is not None:
+                    attribution = LeadAttribution(
+                        utm_source=row.utm_source,
+                        utm_medium=row.utm_medium,
+                        utm_campaign=row.utm_campaign,
+                        referrer=row.referrer,
+                        referral_code=row.referral_code,
+                    )
+        facts = attribution or LeadAttribution()
+        conversion = AdConversion(
+            tenant_id=self._tenant_id,
+            campaign_id=campaign.id,
+            booking_id=booking.id,
+            value_paise=booking.total_paise,
+            currency=booking.currency,
+            attribution_key=attribution_key(
+                campaign_id=campaign.id,
+                booking_id=booking.id,
+                utm_source=facts.utm_source,
+                utm_medium=facts.utm_medium,
+                utm_campaign=facts.utm_campaign,
+                referrer=facts.referrer,
+                referral_code=facts.referral_code,
+            ),
+            status="pending",
+            created_by=created_by,
+        )
+        self._db.add(conversion)
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="ads.conversion_recorded",
+            actor=Actor.user(created_by),
+            subject_type="ad_conversion",
+            subject_id=conversion.id,
+            after={"value_paise": conversion.value_paise, "currency": conversion.currency},
+        )
+        self._db.flush()
+        return conversion
+
+    def upload_conversions(self, *, now: datetime, limit: int = 50) -> int:
+        """Upload pending conversions through the mock; no real platform call."""
+
+        if limit < 1:
+            raise ValueError("limit must be positive")
+        pending = list(
+            self._db.execute(
+                select(AdConversion)
+                .where(
+                    AdConversion.tenant_id == self._tenant_id,
+                    AdConversion.status == "pending",
+                )
+                .order_by(AdConversion.created_at)
+                .limit(limit)
+            ).scalars()
+        )
+        uploaded = 0
+        for conversion in pending:
+            external_ref = self._adapter.apply(
+                AdAction(
+                    action="conversion_upload",
+                    campaign_ref=str(conversion.campaign_id),
+                    external_ref=str(conversion.booking_id),
+                    paise=conversion.value_paise,
+                    currency=conversion.currency,
+                    idempotency_key=f"ads-conversion-{conversion.id}",
+                )
+            )
+            conversion.status = "uploaded"
+            conversion.external_ref = external_ref
+            conversion.uploaded_at = now
+            uploaded += 1
+            self._audit.record(
+                self._db,
+                action="ads.conversion_uploaded",
+                actor=Actor.system(),
+                subject_type="ad_conversion",
+                subject_id=conversion.id,
+                after={"external_ref": external_ref},
+            )
+        self._db.flush()
+        return uploaded
 
 
 __all__ = [

@@ -48,5 +48,6 @@ test.describe("accessibility", () => {
     await expectAccessible(page, "/inbox", true);
     await expectAccessible(page, `/approvals/${REVIEW_ID}`, true);
     await expectAccessible(page, "/controls", true);
+    await expectAccessible(page, "/ads", true);
   });
 });

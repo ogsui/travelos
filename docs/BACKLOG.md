@@ -270,3 +270,6 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - A/B tests and reproducible offline conversion attribution from bookings are 031b.
 - Anomaly thresholds are caller-supplied; the owner must set them before any real campaign. PAUSE is the only autonomous action.
 - No API or dashboard wiring for ads exists in 031a; no real spend, budget change or platform call is made.
+- Real Google Ads/Meta conversion uploads remain owner-blocked pending official docs, authorized accounts and confirmation that offline conversions are permitted.
+- A/B variants use a fixed hash bucket; the owner may want weighted distribution or stop rules, which are not implemented here.
+- The dashboard ads page is read-only; any write path must keep the A1 and LOCKED owner gates.

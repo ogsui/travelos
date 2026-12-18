@@ -134,7 +134,7 @@ Meta Business verification + WhatsApp Business number and templates · Meta deve
 - `TODO(owner)`: the public WhatsApp number (and whether it is the same number as the Cloud API WABA), the production domain, the production `API_BASE_URL`, the brand name/logo, approved page copy, licensed imagery, and a real contact/data-protection address for the privacy notice.
 
 ## Ads port (task 031a)
-- `AdsAdapter` supports only two idempotent mock actions: `campaign_create` and `pause`. It never moves money, raises budgets or contacts Google/Meta.
+- `AdsAdapter` supports only idempotent mock actions: `campaign_create`, `pause` and `conversion_upload`. It never moves money, raises budgets or contacts Google/Meta.
 - `ads_adapter(enabled)` fails closed with NEEDS_CONFIG unless the owner explicitly enables the integration; there is no real adapter.
 - `TODO(owner)`: which Google Ads/Meta Ads accounts are authorized, their developer tokens and secret-store pointers, the official API docs/scopes, the absolute daily/monthly billing caps, and whether offline conversions are permitted (031b).
 

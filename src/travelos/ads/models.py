@@ -16,7 +16,9 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -144,4 +146,80 @@ class AdBudgetChange(BaseTable):
     )
 
 
-__all__ = ["AdBudgetChange", "AdCampaign", "AdCreative", "AdSpend"]
+class AdAbTest(BaseTable):
+    __tablename__ = "ad_ab_tests"
+
+    campaign_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("ad_campaigns.id", ondelete="CASCADE"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    variants: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="draft", server_default="draft"
+    )
+    approval_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("approval_requests.id", ondelete="SET NULL"),
+        unique=True,
+    )
+    created_by: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('draft', 'pending_approval', 'running', 'stopped')",
+            name="ck_ad_ab_tests_status",
+        ),
+        CheckConstraint("jsonb_array_length(variants) >= 2", name="ck_ad_ab_tests_variants"),
+        UniqueConstraint("tenant_id", "campaign_id", "name", name="uq_ad_ab_tests_name"),
+        Index("ix_ad_ab_tests_campaign", "campaign_id", "status"),
+    )
+
+
+class AdConversion(BaseTable):
+    """One confirmed booking attributed to one campaign, uploaded only via mock."""
+
+    __tablename__ = "ad_conversions"
+
+    campaign_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("ad_campaigns.id", ondelete="CASCADE"), nullable=False
+    )
+    booking_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("bookings.id", ondelete="SET NULL"), nullable=False
+    )
+    value_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    currency: Mapped[str] = mapped_column(CHAR(3), nullable=False)
+    attribution_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="pending", server_default="pending"
+    )
+    external_ref: Mapped[str | None] = mapped_column(String(200))
+    uploaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+    __table_args__ = (
+        CheckConstraint("status IN ('pending', 'uploaded')", name="ck_ad_conversions_status"),
+        CheckConstraint("value_paise >= 0", name="ck_ad_conversions_value"),
+        CheckConstraint("length(currency) = 3", name="ck_ad_conversions_currency"),
+        CheckConstraint(
+            "status <> 'uploaded' OR (external_ref IS NOT NULL AND uploaded_at IS NOT NULL)",
+            name="ck_ad_conversions_upload",
+        ),
+        UniqueConstraint("tenant_id", "booking_id", name="uq_ad_conversions_booking"),
+        Index("ix_ad_conversions_campaign_status", "campaign_id", "status"),
+    )
+
+
+__all__ = [
+    "AdAbTest",
+    "AdBudgetChange",
+    "AdCampaign",
+    "AdConversion",
+    "AdCreative",
+    "AdSpend",
+]

@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
-_ALLOWED_ACTIONS = frozenset({"campaign_create", "pause"})
+_ALLOWED_ACTIONS = frozenset({"campaign_create", "pause", "conversion_upload"})
 
 
 class AdsError(RuntimeError):
