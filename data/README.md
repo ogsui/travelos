@@ -2,7 +2,8 @@
 
 Only obviously fake synthetic data belongs here. Real customer data, passports,
 payment references and production exports must never be committed or copied
-into this repository.
+into this repository. Task fixtures that are not generator output live under
+`tests/fixtures/` (for example the synthetic lead webhook events used by task 032).
 
 - `synthetic/` — committed, generated datasets (task 007).
 - `schemas/` — JSON Schemas every generated record must validate against.

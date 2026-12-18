@@ -1,7 +1,9 @@
 # Evaluation data
 
 Gold sets, adversarial cases and recorded eval results (tasks 006/007/010/018). No
-real customer data — every value here is obviously synthetic.
+real customer data — every value here is obviously synthetic. `python -m
+travelos.eval.runner` prints the unified gate table; generated runs go to the
+gitignored `results/runs/` directory and never become committed baselines.
 
 `results/` holds committed baselines. Generated runs go to `results/runs/` (gitignored) via `python -m travelos.eval.runner`; it prints one gate table for all suites and fails CI only when a deterministic gate explicitly fails.
 

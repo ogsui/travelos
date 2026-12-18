@@ -1,11 +1,11 @@
 # Dashboard
 
-Next.js (App Router, TypeScript strict) staff dashboard. Task 017a provides the
-shell, sign-in and test harness; 017b adds the read-only work queue at
-`/approvals`; 017c1/017c2 add the stored-subject API and review screen; 017d1/017d2
-add the draft API and the inbox at `/inbox` with edit-in-place. 017e1 adds the owner
-kill-switch panel at `/controls` and an accessibility gate; 017e2 adds the full
-approve/edit/reject/escalate browser suite.
+Next.js (App Router, TypeScript strict) staff dashboard. Task 017 provides the
+shell, sign-in, approval queue/review, inbox with edit-in-place, the owner
+kill-switch panel at `/controls`, axe checks and the full
+approve/edit/reject/escalate browser suite. Later slices add the read-only
+`/ads` view of campaigns and offline conversions (031b). All data comes from the
+server-side API client; the browser only holds an httpOnly session cookie.
 
 ## Local commands
 
@@ -49,3 +49,4 @@ better than showing stale approvals.
 - Server-side authorization on every request, not just hidden buttons.
 - No secrets in client bundles or client components.
 - No real customer data in development. Use `MODE=test` and synthetic data.
+- `/ads` is read-only: campaigns need A1 approval and budget increases stay owner-only; no browser control calls an ad platform.

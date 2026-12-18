@@ -133,6 +133,12 @@ Meta Business verification + WhatsApp Business number and templates · Meta deve
 - 029b2: `/inquiry` posts the existing public form payload to `${API_BASE_URL}/channels/web-form`. `API_BASE_URL` is read on the server and passed to the client form; when it is unset the form shows a configuration note and cannot submit. No endpoint, auth flow or API host is invented. UTM/referrer/referral values are captured from the landing URL into `sessionStorage` and forwarded to 029b1's attribution columns. Submitting does not grant marketing consent and sends no outbound message.
 - `TODO(owner)`: the public WhatsApp number (and whether it is the same number as the Cloud API WABA), the production domain, the production `API_BASE_URL`, the brand name/logo, approved page copy, licensed imagery, and a real contact/data-protection address for the privacy notice.
 
+## Lead webhook ports (task 032)
+- Ports exist for Instagram DMs, Messenger, lead-ads forms, Google Business Profile messages and phone call-log entries. Normalization is pure; fixtures are under `tests/fixtures/leads/webhook_events.jsonl`.
+- Payload text is untrusted data: no tool call, LLM instruction or auto-reply is derived from it. Bodies are encrypted through the channel service and deduplicated by external id.
+- `lead_source(enabled=False)` fails closed with NEEDS_CONFIG; no real API endpoint, webhook URL or authentication flow is invented. `verify_lead_signature` is a constant-time HMAC-SHA256 helper and denies an empty secret.
+- `TODO(owner)`: Meta app review status and webhook secrets, GBP account access and permitted scopes, the phone call-log export format, and who may authorize a real webhook endpoint.
+
 ## Ads port (task 031a)
 - `AdsAdapter` supports only idempotent mock actions: `campaign_create`, `pause` and `conversion_upload`. It never moves money, raises budgets or contacts Google/Meta.
 - `ads_adapter(enabled)` fails closed with NEEDS_CONFIG unless the owner explicitly enables the integration; there is no real adapter.

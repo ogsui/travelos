@@ -129,9 +129,21 @@ def test_consent_changes_are_audited_without_contact_value(db: Session) -> None:
     service.withdraw(db, consent_id=consent.id, actor=Actor.system())
     db.flush()
 
-    actions = db.execute(select(AuditLog.action)).scalars().all()
+    # Scope the assertion to this consent: other integration tests write audit
+    # rows into the same test database, so a global query is order-dependent.
+    actions = (
+        db.execute(
+            select(AuditLog.action)
+            .where(AuditLog.subject_id == consent.id)
+            .order_by(AuditLog.created_at, AuditLog.id)
+        )
+        .scalars()
+        .all()
+    )
     assert actions == ["consent.granted", "consent.withdrawn"]
-    audit_text = str(db.execute(select(AuditLog.after)).scalars().all())
+    audit_text = str(
+        db.execute(select(AuditLog.after).where(AuditLog.subject_id == consent.id)).scalars().all()
+    )
     assert "customer@example.test" not in audit_text
 
 

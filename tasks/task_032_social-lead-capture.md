@@ -14,6 +14,11 @@ Phase 4 · Depends on: 009, 008 · Requirements: CH-1, CH-2, CH-3
 - Adapters for Instagram DM, Messenger, lead-ads webhooks, Google Business Profile messages, phone-call log entries.
 - Cross-channel identity matching and dedupe; source attribution.
 
+## Slices
+| Slice | Scope | State |
+|---|---|---|
+| 032 | Mock-only webhook ports for Instagram/Messenger/lead-ads/GBP/phone, fixture normalization, encrypted intake + attribution, hashed consent claims, suggested identity matches with human tasks, tests/docs | delivered |
+
 ## Acceptance criteria
 - Same person across channels maps to one customer with human-confirmed merges.
 - Webhook fixtures pass.

@@ -2,12 +2,13 @@
 
 An AI-assisted operating system for a travel agency: lead capture, WhatsApp/email conversations, supplier + competitor price comparison, deterministic pricing, quotes, approvals, payments, booking, GST billing, travel documents, support, post-trip loyalty, outreach, social/SEO/ads, analytics. Built for real use; developed and tested on synthetic data; rolled out through shadow mode then a narrow pilot.
 
-This pack is the **blueprint and task list**, not finished code. OpenCode builds the system one small task at a time from `AGENTS.md`, `docs/` and `tasks/`.
+The system is built one task at a time from `AGENTS.md`, `docs/` and `tasks/`. All development and testing use **synthetic data with `MODE=test`**; no production data, real message sends or money movement are enabled.
 
 ## Current status
-- **Tasks 001–010 complete** — foundation, safety gates, workflow and approval engines, LLM gateway, synthetic data, CRM (consent, records, import, merge), channels, and the inquiry parser with its hand-checked gold set and eval runner.
-- **Task 011 in progress** — 011a is complete: owner-approved acknowledgement templates, a deterministic reply claim guard, and approval-gated encrypted drafts. 011b (handoff triggers and conversation summaries) and 011c (sales-reply eval rubric) are next.
-- See `git log` for the per-task history and `tasks/INDEX.md` for the full plan.
+- **Tasks 001–032 complete** — foundation, safety gates, workflow/approval engines, LLM gateway, CRM, channels, inquiry parsing, pricing, quotes, payments, booking, billing, documents, support, post-sales, outreach, marketing content, social publishing, the public site, SEO content, ads and cross-channel lead capture.
+- **Tasks 033–040 planned** — analytics, orchestration, accounting integrations, observability, hardening, shadow run and pilot live enablement.
+- Everything provider-dependent (WhatsApp/Meta, Google Business Profile, Search Console, payment gateway, supplier APIs, ad platforms) is a mock or a fail-closed port until the owner supplies official docs, authorized accounts and credentials. Nothing is published automatically: site/SEO/ad publishes stay behind A1 human approval.
+- CI runs Python lint/typecheck/tests + eval, dashboard checks, public-site checks (including Lighthouse) and a secret scan on every push to `main`. See `git log` for per-task history and `tasks/INDEX.md` for the plan.
 
 ## Quickstart (Docker)
 Needs Docker Desktop with the WSL 2 backend. `docker compose` is sufficient; `make` is optional.
@@ -40,7 +41,9 @@ On a low-memory machine, build the two images one at a time (`docker compose bui
 
 Reset everything including the volumes with `docker compose down -v`, then `docker compose up -d --build` and re-seed.
 
-`make check` runs lint + `mypy --strict` + tests. `make eval-inquiry` refreshes the parser eval result (fake plumbing mode). `make logs` follows the stack; `make down` stops it.
+`make check` runs lint + `mypy --strict` + the full pytest suite. `make eval` runs the eval gates; `make eval-inquiry` runs the parser eval. Web checks are separate: `make web-check`, `make web-e2e`, `make web-e2e-flows`, `make site-check`, `make site-e2e`, `make site-lighthouse`. `make seo-refresh` creates human review tasks for SEO pages due for refresh. `make logs` follows the stack; `make down` stops it.
+
+Local ports: API `8000`, dashboard `3000` (Playwright `3100`), public site `3200` (Playwright `3201`, Lighthouse `3202`).
 
 ## Quickstart (no Docker, Windows or Linux)
 Python 3.12 is enough for the checks; Node 22+ is only needed for the dashboard.
@@ -56,15 +59,15 @@ python -m venv .venv
 ```
 On Windows without GNU Make, run the underlying commands directly (`python -m pytest`, `ruff`, `mypy`) or install Make. `make up` still requires Docker Desktop.
 
-## Start
+## Working on the next task
 1. Open a terminal in this folder and run `opencode`. `AGENTS.md` and `opencode.json` load automatically.
-2. Choose a model with `/models`. Use the strongest model you have for tasks 004-006, 012, 015, 020, 021 (state machines, LLM gateway, suppliers, pricing, booking, billing). Free models are fine for UI and docs-heavy tasks if you review carefully.
+2. Choose a model with `/models`; strong models help for state machines, pricing, billing and migrations.
 3. **Free-tier models may train on your prompts. Only synthetic data, never real customer data, keys or `.env` contents.**
-4. `git init && git add -A && git commit -m "spec pack"`.
-5. `/task 001` -> read the report -> `git diff` -> `make check` -> commit -> start a NEW session -> `/task 002`. Use `/review` after each task and `/status` any time.
+4. Run `/task NNN`, read the task's "Read first" docs, write tests first, implement, then `make check` (plus web/eval checks where relevant).
+5. Read the task report, review the diff, commit as `task-NNN: summary`, push `main` and wait for CI. Start a new session for the next task; `/review` and `/status` remain available.
 
 ## Demo path
-Tasks 001-018 end with a replay tool that takes an inquiry through parsing, supplier simulation, packaging, pricing, branded PDF quote and approval screen. That is the demo for the owner. Real TBO/Riya adapters come after the owner buys API access (sub-tasks 12b/12c).
+The task 018 replay tool takes a synthetic inquiry through parsing, supplier simulation, packaging, pricing, a branded PDF quote and the approval screen. The public site (`web/site`), staff dashboard (`web/dashboard`) and owner-gated SEO/ad pipelines are demonstrable with fixtures; real TBO/Riya, Meta, Google Ads and Search Console integrations come only after the owner supplies access and official docs.
 
 ## Do these now (non-code, they block later tasks)
 - [ ] Interview the owner and accountant with `docs/11_BUSINESS_RULES_INTERVIEW.md`; fill `config/business_rules.yaml` (copy from the example).
@@ -74,18 +77,26 @@ Tasks 001-018 end with a replay tool that takes an inquiry through parsing, supp
 - [ ] Pick a payment gateway; start the account.
 - [ ] Find out where the existing customer list lives and what consent evidence exists.
 - [ ] Choose an LLM provider for real data with a no-training agreement (before shadow mode).
+- [ ] Supply the public-site domain, logo, approved copy and a production `API_BASE_URL`; approve every A1 publish.
+- [ ] Supply Search Console access, Meta app review/GBP access and Google Ads/Meta Ads developer tokens plus absolute billing caps.
+- [ ] Confirm absolute spend caps, anomaly thresholds, referral/reward policy and SEO publish cadence; none are defaulted in code.
 
 ## Where I used human approval
 See `docs/05_APPROVAL_MATRIX.md`. Always human: moving money, booking/ticketing confirmation, cancellations/refunds, below-floor prices, new campaign audiences, ad budget increases, testimonials, tax filing, data deletion. Most everything else starts as "AI drafts, human approves" and earns autonomy from measured results.
 
 ## Layout
 ```
-AGENTS.md  opencode.json  README.md
+AGENTS.md  opencode.json  README.md  Makefile
 .opencode/commands/   /task /review /status
 docs/    00 vision · 01 requirements · 02 architecture · 03 database · 04 integrations
          05 approval matrix · 06 pricing · 07 security/compliance · 08 testing/rollout
          09 coding standards · 10 roadmap · 11 business-rules interview · DECISIONS · BACKLOG
 tasks/   INDEX + 40 task files
-config/  business_rules.example.yaml
-prompts/ (filled by tasks)
+src/travelos/<module>/   domain + services + adapters + api; integrations are mocks until owner access
+web/dashboard/   staff app (approvals, inbox, controls, ads)
+web/site/        public site (placeholder copy, inquiry form, consent, SEO content)
+data/            synthetic fixtures and eval gold sets only
+migrations/      Alembic revisions (currently through 0043)
+config/          business_rules.example.yaml
+prompts/         versioned prompt files with schemas
 ```

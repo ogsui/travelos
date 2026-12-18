@@ -4,6 +4,12 @@ One Markdown file per prompt version. The gateway loads every `*.md` here throug
 `llm/prompts.py`; `README.md` is ignored. Prompts are data, not code: changing a
 prompt does not require a Python deploy, but every change bumps `version`.
 
+Current state: versioned prompts exist for the inquiry parser, sales replies and
+reply drafting, always with schema-validated outputs, PII redaction and provider
+policy flags. No prompt computes a price, tax, legal rule or booking decision;
+those remain deterministic Python behind human approval. Keep real customer data
+out of prompts — free-tier providers may train on them.
+
 ## File format
 
 ```

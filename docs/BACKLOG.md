@@ -273,3 +273,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Real Google Ads/Meta conversion uploads remain owner-blocked pending official docs, authorized accounts and confirmation that offline conversions are permitted.
 - A/B variants use a fixed hash bucket; the owner may want weighted distribution or stop rules, which are not implemented here.
 - The dashboard ads page is read-only; any write path must keep the A1 and LOCKED owner gates.
+- Meta app review status, GBP access, webhook secrets and the phone call-log export format remain owner-supplied; all lead sources are mocks and no real webhook endpoint exists.
+- Consent claims are unverified: a human must create a real CRM consent record only after contact identity is confirmed.
+- Identity matches are suggestions only; the LOCKED CRM merge approval flow is the only way to combine customers.
+- Weighted or probabilistic identity matching is not implemented; fingerprint equality keeps suggestions explainable.

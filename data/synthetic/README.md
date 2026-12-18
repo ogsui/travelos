@@ -14,4 +14,6 @@ the seed, record counts and SHA-256 for each file.
 
 Do not edit these files by hand. Change the generator and regenerate. Tests in
 `tests/unit/test_synthetic_data.py` validate every record against
-`data/schemas/` and fail when a file or the manifest is stale.
+`data/schemas/` and fail when a file or the manifest is stale. Lead-webhook
+fixtures for task 032 are under `tests/fixtures/leads/`; they are hand-written,
+externally-shaped inputs, not generated CRM records.
