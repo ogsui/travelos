@@ -266,3 +266,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Publish caps, duplicate thresholds and minimum word counts are caller-supplied policy values; the owner must set them before real publishing. No default business policy is invented.
 - The recurring scheduler for `make seo-refresh` is not wired; refresh tasks are created by the CLI or a service call. A Celery beat entry needs owner confirmation of cadence.
 - JSON-LD is a single Article block per page; FAQPage rich-result markup needs structured Q&A content, which this task does not invent.
+- Google Ads/Meta Ads accounts, developer tokens, official API docs and absolute daily/monthly billing caps remain owner-supplied; only the fail-closed mock exists.
+- A/B tests and reproducible offline conversion attribution from bookings are 031b.
+- Anomaly thresholds are caller-supplied; the owner must set them before any real campaign. PAUSE is the only autonomous action.
+- No API or dashboard wiring for ads exists in 031a; no real spend, budget change or platform call is made.

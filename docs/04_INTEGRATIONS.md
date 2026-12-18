@@ -133,6 +133,11 @@ Meta Business verification + WhatsApp Business number and templates · Meta deve
 - 029b2: `/inquiry` posts the existing public form payload to `${API_BASE_URL}/channels/web-form`. `API_BASE_URL` is read on the server and passed to the client form; when it is unset the form shows a configuration note and cannot submit. No endpoint, auth flow or API host is invented. UTM/referrer/referral values are captured from the landing URL into `sessionStorage` and forwarded to 029b1's attribution columns. Submitting does not grant marketing consent and sends no outbound message.
 - `TODO(owner)`: the public WhatsApp number (and whether it is the same number as the Cloud API WABA), the production domain, the production `API_BASE_URL`, the brand name/logo, approved page copy, licensed imagery, and a real contact/data-protection address for the privacy notice.
 
+## Ads port (task 031a)
+- `AdsAdapter` supports only two idempotent mock actions: `campaign_create` and `pause`. It never moves money, raises budgets or contacts Google/Meta.
+- `ads_adapter(enabled)` fails closed with NEEDS_CONFIG unless the owner explicitly enables the integration; there is no real adapter.
+- `TODO(owner)`: which Google Ads/Meta Ads accounts are authorized, their developer tokens and secret-store pointers, the official API docs/scopes, the absolute daily/monthly billing caps, and whether offline conversions are permitted (031b).
+
 ## Search Console port (task 030)
 - `SearchConsolePort` exposes `top_queries(since, limit)`. The only implementation is `MockSearchConsole`, which returns deterministic synthetic queries and never calls Google.
 - `search_console_port(enabled)` raises `SearchConsoleConfigError` with `NEEDS_CONFIG` when the owner has not enabled this source; no real endpoint, scope, property id or auth flow is invented.

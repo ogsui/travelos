@@ -16,6 +16,12 @@ Phase 4 · Depends on: 027, 005 · Requirements: ADS-1, ADS-2, ADS-3
 - Campaign drafts, creatives, copy, A/B tests; pacing; offline conversion upload from real bookings.
 - Hard spend caps enforced in code; anomaly detection with autonomous PAUSE only.
 
+## Slices
+| Slice | Scope | State |
+|---|---|---|
+| 031a | AdsAdapter + mock/fail-closed config, A1 campaign drafts/creatives, hard spend caps, owner-only budget recording, anomaly PAUSE, tests/docs | delivered |
+| 031b | A/B tests, reproducible offline conversion attribution from bookings, API/dashboard wiring and remaining docs | not started |
+
 ## Acceptance criteria
 - Spend can never exceed caps even if the model proposes it (test).
 - Pause works in mock; budget increase needs owner approval.

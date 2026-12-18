@@ -51,8 +51,8 @@ Levels live in `autonomy_policies` and are enforced by the ActionPolicy layer. D
 | Reply to comments/DMs | A1 | A2 for simple thanks/FAQ | |
 | SEO article/page publish | A1 | — | Fact-check + sources required; visa/legal pages also need staff verification and a daily publish cap supplied by the owner |
 | Public site content/deploy | A1 | — | Every page is a placeholder until owner approves copy, logo and domain |
-| Ad campaign create/edit | A1 | — | |
-| Ad budget increase | A0/A1 (owner) | — | **LOCKED**; hard caps in code |
+| Ad campaign create/edit | A1 | — | Mock adapter only until owner supplies accounts; no real spend path |
+| Ad budget increase | A0 (owner records it) | — | **LOCKED**; system only records owner id/time and cannot exceed the owner ceiling |
 | Ad auto-pause on anomaly | A3 | — | Safety action only |
 | Analytics reports/digests | A3 | — | |
 | Apply an analytics recommendation | A1 | — | |
