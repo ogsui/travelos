@@ -104,6 +104,8 @@
 - `ad_accounts` · `ad_campaigns` (platform, external_id, state, budgets JSONB, caps JSONB) · `ad_metrics` (campaign_id, date, spend_paise, clicks, leads, bookings)
 
 ## Analytics
+`analytics_digests` (period_start/end, body, metric_count, created_by) and `analytics_recommendations` (kind, reason_codes JSONB, metric_refs JSONB, status, approval_id, applied_by/at) — migration `0044`; `message_drafts.kind` now also accepts `digest`. Digests contain only traced query numbers, and a recommendation cannot be applied without a recorded human id and time.
+
 Read models (task 033) computed on demand from the operational tables, not stored materialized views: `funnel_by_day`, `revenue_margin_by_product`, `lead_source_roi`, `campaign_roi`, `agent_performance`, `outstanding_payments`, `repeat_rate` and `response_times`. This keeps totals tied to the append-only ledger and avoids a stale derived table that would need its own audit trail. Money is integer paise; ratios are integer basis points, never floats.
 
 ## Indexes & constraints to get right early

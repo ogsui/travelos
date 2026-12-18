@@ -279,3 +279,5 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Weighted or probabilistic identity matching is not implemented; fingerprint equality keeps suggestions explainable.
 - Funnel counts use current inquiry states grouped by creation day; there is no append-only state-transition table, so historical stage timing is not yet available.
 - Campaign ROI uses ad spend and recorded conversions; no real ad platform data is uploaded.
+- Recurrence for `analytics-digest` is not wired to a scheduler; cadence and thresholds are owner-supplied CLI arguments.
+- Digest delivery creates a draft only; an actual send still needs the approved channel path, consent recheck and kill switches.

@@ -14,6 +14,11 @@ Phase 5 · Depends on: 033, 006 · Requirements: AN-2, AN-3
 - Weekly owner digest and anomaly alerts via WhatsApp/email using verified numbers only (no free-form LLM figures).
 - Recommendations (e.g. shift ad budget, push destination) as approval proposals.
 
+## Slice
+| Slice | Scope | State |
+|---|---|---|
+| 034 | Traced weekly digest renderer, owner-supplied alerts/recommendations, verified-consent draft delivery, A1 apply gate, CLI, tests/docs | delivered |
+
 ## Acceptance criteria
 - Every number in a digest traces to a query (test).
 - Recommendations never auto-apply.

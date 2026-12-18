@@ -196,7 +196,9 @@ class MessageDraft(BaseTable):
     __table_args__ = (
         CheckConstraint(f"channel IN ({_CHANNELS})", name="channel"),
         CheckConstraint("status IN ('draft', 'approved', 'rejected', 'sent')", name="status"),
-        CheckConstraint("kind IN ('clarification', 'acknowledgement', 'sales_reply')", name="kind"),
+        CheckConstraint(
+            "kind IN ('clarification', 'acknowledgement', 'sales_reply', 'digest')", name="kind"
+        ),
         CheckConstraint("status <> 'sent' OR sent_at IS NOT NULL", name="sent_needs_timestamp"),
         Index("ix_message_drafts_tenant_inquiry", "tenant_id", "inquiry_id"),
         Index("ix_message_drafts_approval", "approval_id"),

@@ -3,19 +3,31 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from travelos.ads.models import AdCampaign, AdConversion, AdSpend
+from travelos.analytics.digests import (
+    build_digest,
+    build_recommendations,
+    render_digest,
+)
 from travelos.analytics.metrics import basis_points, cac_paise, first_response_seconds
+from travelos.analytics.models import AnalyticsDigest, AnalyticsRecommendation
+from travelos.approval.models import ApprovalRequest
+from travelos.approval.service import ApprovalService
 from travelos.billing.models import LedgerEntry
 from travelos.booking.models import Booking
 from travelos.channels.models import Message
+from travelos.core.audit import Actor, AuditWriter
+from travelos.core.clock import Clock, SystemClock
 from travelos.core.db import DEFAULT_TENANT_ID
-from travelos.inquiry.models import Inquiry, LeadAttribution, RequirementRow
+from travelos.crm.consent import ConsentService
+from travelos.crm.models import Contact
+from travelos.inquiry.models import Inquiry, LeadAttribution, MessageDraft, RequirementRow
 from travelos.payments.models import PaymentSchedule
 from travelos.quotes.records import QuoteRecord
 
@@ -189,4 +201,203 @@ class AnalyticsService:
         }
 
 
-__all__ = ["AnalyticsService"]
+class AnalyticsDigestService:
+    """Builds traced digests and approval-gated recommendation proposals.
+
+    No LLM writes a figure and nothing is auto-applied or sent: deliveries
+    create an encrypted draft for a verified, consented contact.
+    """
+
+    def __init__(
+        self,
+        db: Session,
+        *,
+        tenant_id: UUID = DEFAULT_TENANT_ID,
+        audit: AuditWriter | None = None,
+        approvals: ApprovalService | None = None,
+        clock: Clock | None = None,
+    ) -> None:
+        self._db = db
+        self._tenant_id = tenant_id
+        self._audit = audit or AuditWriter()
+        self._approvals = approvals or ApprovalService()
+        self._clock = clock or SystemClock()
+        self._consents = ConsentService(audit=self._audit)
+
+    def build_weekly_digest(self, *, now: datetime, created_by: UUID) -> AnalyticsDigest:
+        summary = AnalyticsService(self._db, tenant_id=self._tenant_id).summary(
+            include_margins=True
+        )
+        digest = build_digest(summary)
+        body = render_digest(digest)
+        row = AnalyticsDigest(
+            tenant_id=self._tenant_id,
+            period_start=now - timedelta(days=7),
+            period_end=now,
+            body=body,
+            metric_count=sum(len(section.metrics) for section in digest.sections),
+            created_by=created_by,
+        )
+        self._db.add(row)
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="analytics.digest_built",
+            actor=Actor.user(created_by),
+            subject_type="analytics_digest",
+            subject_id=row.id,
+            after={"metric_count": row.metric_count},
+        )
+        self._db.flush()
+        return row
+
+    def deliver_digest(
+        self, digest_id: UUID, *, contact_id: UUID, channel: str, purpose: str
+    ) -> MessageDraft:
+        if channel not in {"whatsapp", "email"} or purpose != "reminders":
+            raise ValueError("unsupported digest channel or purpose")
+        digest = self._db.execute(
+            select(AnalyticsDigest).where(
+                AnalyticsDigest.id == digest_id, AnalyticsDigest.tenant_id == self._tenant_id
+            )
+        ).scalar_one_or_none()
+        if digest is None:
+            raise ValueError("digest_not_found")
+        contact = self._db.execute(
+            select(Contact).where(Contact.id == contact_id, Contact.tenant_id == self._tenant_id)
+        ).scalar_one_or_none()
+        if contact is None or contact.channel != channel or not contact.verified:
+            raise ValueError("contact is not verified for this channel")
+        if not self._consents.can_send(
+            self._db,
+            contact_id=contact.id,
+            channel=channel,
+            purpose=purpose,
+            tenant_id=self._tenant_id,
+        ):
+            raise ValueError("no_valid_consent")
+        inquiry_id = self._db.execute(
+            select(Inquiry.id).where(Inquiry.tenant_id == self._tenant_id).limit(1)
+        ).scalar_one_or_none()
+        if inquiry_id is None:
+            raise ValueError("inquiry_required_for_draft")
+
+        submission = self._approvals.submit(
+            self._db,
+            action_type="analytics.digest",
+            subject_type="analytics_digest",
+            subject_id=digest.id,
+            proposed={"digest_id": str(digest.id), "channel": channel},
+            requested_by=digest.created_by,
+            value_paise=0,
+            tenant_id=self._tenant_id,
+        )
+        draft = MessageDraft(
+            tenant_id=self._tenant_id,
+            inquiry_id=inquiry_id,
+            conversation_id=None,
+            contact_id=contact.id,
+            approval_id=submission.approval.id if submission.approval is not None else None,
+            channel=channel,
+            body=digest.body,
+            kind="digest",
+            status="draft",
+            created_by=digest.created_by,
+        )
+        self._db.add(draft)
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="analytics.digest_queued",
+            actor=Actor.user(digest.created_by) if digest.created_by else Actor.system(),
+            subject_type="analytics_digest",
+            subject_id=digest.id,
+            after={"channel": channel, "draft_id": str(draft.id)},
+        )
+        self._db.flush()
+        return draft
+
+    def create_recommendations(
+        self,
+        *,
+        now: datetime,
+        min_margin_bps: int,
+        min_repeat_bps: int,
+        created_by: UUID,
+    ) -> tuple[AnalyticsRecommendation, ...]:
+        del now  # Kept for symmetry with scheduled jobs; no time-based policy here.
+        summary = AnalyticsService(self._db, tenant_id=self._tenant_id).summary(
+            include_margins=True
+        )
+        proposals = build_recommendations(
+            summary,
+            min_margin_bps=min_margin_bps,
+            min_repeat_bps=min_repeat_bps,
+        )
+        created: list[AnalyticsRecommendation] = []
+        for item in proposals:
+            submission = self._approvals.submit(
+                self._db,
+                action_type="analytics.apply_recommendation",
+                subject_type="analytics_recommendation",
+                proposed=item.approval_proposed,
+                requested_by=created_by,
+                value_paise=0,
+                tenant_id=self._tenant_id,
+            )
+            row = AnalyticsRecommendation(
+                tenant_id=self._tenant_id,
+                kind=item.kind,
+                reason_codes=list(item.reason_codes),
+                metric_refs=list(item.metric_refs),
+                status="pending_approval",
+                approval_id=submission.approval.id if submission.approval is not None else None,
+                created_by=created_by,
+            )
+            self._db.add(row)
+            self._db.flush()
+            self._audit.record(
+                self._db,
+                action="analytics.recommendation_proposed",
+                actor=Actor.user(created_by),
+                subject_type="analytics_recommendation",
+                subject_id=row.id,
+                after={"kind": item.kind, "reason_codes": list(item.reason_codes)},
+            )
+            created.append(row)
+        self._db.flush()
+        return tuple(created)
+
+    def apply_recommendation(
+        self, recommendation_id: UUID, *, approver_id: UUID
+    ) -> AnalyticsRecommendation:
+        """Record a human decision; no budget, campaign or config is changed here."""
+
+        row = self._db.execute(
+            select(AnalyticsRecommendation).where(
+                AnalyticsRecommendation.id == recommendation_id,
+                AnalyticsRecommendation.tenant_id == self._tenant_id,
+            )
+        ).scalar_one_or_none()
+        if row is None or row.status != "pending_approval" or row.approval_id is None:
+            raise ValueError("approval_required")
+        approval = self._db.get(ApprovalRequest, row.approval_id)
+        if approval is None or approval.status != "approved" or approval.final != approval.proposed:
+            raise ValueError("approval_required")
+        row.status = "applied"
+        row.applied_by = approver_id
+        row.applied_at = self._clock.now()
+        self._db.flush()
+        self._audit.record(
+            self._db,
+            action="analytics.recommendation_applied",
+            actor=Actor.user(approver_id),
+            subject_type="analytics_recommendation",
+            subject_id=row.id,
+            after={"kind": row.kind},
+        )
+        self._db.flush()
+        return row
+
+
+__all__ = ["AnalyticsDigestService", "AnalyticsService"]
