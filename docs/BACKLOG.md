@@ -287,3 +287,6 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - The owner must supply the master Excel/tax workbook, Tally/Zoho format specs and accountant sign-off before a real export can be enabled.
 - The workbook side-by-side acceptance check is pending: the neutral export rows are not a substitute for the owner layout.
 - Reconciliation groups totals by currency; per-invoice matching rules are owner-supplied and not implemented.
+- Hosting choice, budget, backup destination/retention and deploy credentials remain owner-supplied; all backup and deploy adapters are fail-closed mocks.
+- The CLI alerts command evaluates rules with an empty metric set; a real exporter/scraper needs the owner hosting decision.
+- A true restore drill from a real backup and a production rollback rehearsal are still outstanding acceptance items.

@@ -5,8 +5,8 @@ An AI-assisted operating system for a travel agency: lead capture, WhatsApp/emai
 The system is built one task at a time from `AGENTS.md`, `docs/` and `tasks/`. All development and testing use **synthetic data with `MODE=test`**; no production data, real message sends or money movement are enabled.
 
 ## Current status
-- **Tasks 001–036 delivered** — foundation, safety gates, workflow/approval engines, LLM gateway, CRM, channels, inquiry parsing, pricing, quotes, payments, booking, billing, documents, support, post-sales, outreach, marketing content, social publishing, the public site, SEO content, ads, cross-channel lead capture, analytics dashboards, traced weekly digests, manager sweeps and mock accounting exports. Task 036's real workbook layout check remains owner-blocked.
-- **Tasks 037–040 planned** — observability, hardening, shadow run and pilot live enablement.
+- **Tasks 001–037 delivered** — foundation, safety gates, workflow/approval engines, LLM gateway, CRM, channels, inquiry parsing, pricing, quotes, payments, booking, billing, documents, support, post-sales, outreach, marketing content, social publishing, the public site, SEO content, ads, cross-channel lead capture, analytics dashboards, traced weekly digests, manager sweeps, mock accounting exports and mock ops rehearsals. Real workbook/format checks and real restore/rollback rehearsals remain owner-blocked.
+- **Tasks 038–040 planned** — security hardening, shadow run and pilot live enablement.
 - Everything provider-dependent (WhatsApp/Meta, Google Business Profile, Search Console, payment gateway, supplier APIs, ad platforms) is a mock or a fail-closed port until the owner supplies official docs, authorized accounts and credentials. Nothing is published automatically: site/SEO/ad publishes stay behind A1 human approval.
 - CI runs Python lint/typecheck/tests + eval, dashboard checks, public-site checks (including Lighthouse) and a secret scan on every push to `main`. See `git log` for per-task history and `tasks/INDEX.md` for the plan.
 

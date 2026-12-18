@@ -104,6 +104,8 @@
 - `ad_accounts` · `ad_campaigns` (platform, external_id, state, budgets JSONB, caps JSONB) · `ad_metrics` (campaign_id, date, spend_paise, clicks, leads, bookings)
 
 ## Analytics
+`ops_alerts` (kind, severity, status, reason_codes JSONB, metric_snapshot JSONB — unique per tenant/kind/open status) and `ops_drills` (kind, digest UNIQUE per tenant/kind, status, external_ref, performed_by_role) — migration `0047`; rehearsal records only, no real backup or deploy target.
+
 `accounting_exports` (kind, subject_id, idempotency_key UNIQUE per tenant/kind, external_ref, row_count, created_by) — migration `0046`; an idempotent record per export target, with no real file path or workbook layout stored.
 
 `manager_alerts` (kind, subject_type/id, severity, status, reason_codes JSONB, details JSONB — unique per tenant/kind/subject/open status) and `graduation_proposals` (action_type, direction, from/to_level, reason_codes JSONB, evidence JSONB, status, decided_by/at) — migration `0045`; proposals never modify `autonomy_policies`.

@@ -4,7 +4,7 @@ COMPOSE ?= docker compose
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down build logs seed test test-unit test-integration lint format typecheck check eval eval-inquiry eval-sales web-install web-check web-e2e web-e2e-flows site-install site-check site-e2e site-lighthouse seo-refresh analytics-digest manager-run accounting-export replay shadow
+.PHONY: help up down build logs seed test test-unit test-integration lint format typecheck check eval eval-inquiry eval-sales web-install web-check web-e2e web-e2e-flows site-install site-check site-e2e site-lighthouse seo-refresh analytics-digest manager-run accounting-export ops-check replay shadow
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -97,4 +97,7 @@ manager-run: ## Run SLA/DLQ/graduation sweep (pass ARGS="--max-stuck-age-minutes
 
 accounting-export: ## Mock accounting pack + reconciliation (pass ARGS="--owner-user-id ... --period YYYY-MM --mock-exporter")
 	$(PYTHON) -m travelos.accounting.cli $(ARGS)
+
+ops-check: ## Ops alerts/backups/rehearsals (pass ARGS="alerts --queue-depth N ... | restore-drill --mock --snapshot-name X | rollback --mock --plan-key K --role owner")
+	$(PYTHON) -m travelos.observability.cli $(ARGS)
 
