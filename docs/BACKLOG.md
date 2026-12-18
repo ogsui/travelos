@@ -281,3 +281,6 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Campaign ROI uses ad spend and recorded conversions; no real ad platform data is uploaded.
 - Recurrence for `analytics-digest` is not wired to a scheduler; cadence and thresholds are owner-supplied CLI arguments.
 - Digest delivery creates a draft only; an actual send still needs the approved channel path, consent recheck and kill switches.
+- Recurrence for `manager-run` is not wired to a scheduler; the stuck-age threshold is a CLI argument.
+- Urgent paging has no real adapter: on-call rotation and pager credentials are owner-supplied.
+- Graduation proposals do not change `autonomy_policies`; the owner must use the existing owner-only policy endpoint to apply a level change.

@@ -4,7 +4,7 @@ COMPOSE ?= docker compose
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down build logs seed test test-unit test-integration lint format typecheck check eval eval-inquiry eval-sales web-install web-check web-e2e web-e2e-flows site-install site-check site-e2e site-lighthouse seo-refresh analytics-digest replay shadow
+.PHONY: help up down build logs seed test test-unit test-integration lint format typecheck check eval eval-inquiry eval-sales web-install web-check web-e2e web-e2e-flows site-install site-check site-e2e site-lighthouse seo-refresh analytics-digest manager-run replay shadow
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -91,4 +91,7 @@ seo-refresh: ## Create human tasks for SEO pages due for review
 
 analytics-digest: ## Build a traced weekly digest (pass ARGS="--owner-user-id ... --min-margin-bps ... --min-repeat-bps ...")
 	$(PYTHON) -m travelos.analytics.digest_cli $(ARGS)
+
+manager-run: ## Run SLA/DLQ/graduation sweep (pass ARGS="--max-stuck-age-minutes N")
+	$(PYTHON) -m travelos.manager.cli $(ARGS)
 
