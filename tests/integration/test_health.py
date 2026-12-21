@@ -64,6 +64,91 @@ def test_security_headers(client: TestClient) -> None:
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert response.headers["X-Frame-Options"] == "DENY"
     assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+    assert response.headers["Permissions-Policy"] == "camera=(), microphone=(), geolocation=()"
+    assert response.headers["Content-Security-Policy"] == (
+        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    )
+    assert response.headers["Cache-Control"] == "no-store"
+    assert "Strict-Transport-Security" not in response.headers
+
+
+def test_hsts_is_sent_when_secure_cookies_are_required() -> None:
+    settings = Settings(
+        _env_file=None,
+        mode=Mode.TEST,
+        public_base_url="https://travelos.example.com",
+    )
+    assert settings.secure_cookies is True
+    app = create_app(settings)
+
+    with TestClient(app) as client:
+        response = client.get("/health")
+
+    assert response.headers["Strict-Transport-Security"] == ("max-age=31536000; includeSubDomains")
+
+
+def test_rate_limit_returns_429_with_retry_after_and_request_context() -> None:
+    settings = Settings(
+        _env_file=None,
+        mode=Mode.TEST,
+        rate_limit_general_limit=2,
+        rate_limit_general_window_seconds=60,
+    )
+    app = create_app(settings)
+
+    with TestClient(app) as client:
+        assert client.get("/auth/me").status_code == 401
+        assert client.get("/auth/me").status_code == 401
+        response = client.get("/auth/me", headers={"X-Request-ID": "limited-request-123"})
+
+    assert response.status_code == 429
+    assert response.json() == {"error": "rate_limited"}
+    assert int(response.headers["Retry-After"]) >= 1
+    assert response.headers["X-Request-ID"] == "limited-request-123"
+    assert response.headers["Content-Security-Policy"].startswith("default-src 'none'")
+    assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_auth_and_general_rate_limit_buckets_are_separate() -> None:
+    settings = Settings(
+        _env_file=None,
+        mode=Mode.TEST,
+        rate_limit_general_limit=10,
+        rate_limit_general_window_seconds=60,
+        rate_limit_auth_limit=1,
+        rate_limit_auth_window_seconds=300,
+    )
+    app = create_app(settings)
+
+    with TestClient(app) as client:
+        assert client.post("/auth/login", json={}).status_code == 422
+        limited = client.post("/auth/login", json={})
+        assert limited.status_code == 429
+        assert limited.json() == {"error": "rate_limited"}
+        # The general bucket was not consumed by the auth requests.
+        assert client.get("/auth/me").status_code == 401
+
+
+def test_rate_limit_keeps_cors_headers_for_browser_clients() -> None:
+    settings = Settings(
+        _env_file=None,
+        mode=Mode.TEST,
+        cors_origins=["http://localhost:3000"],
+        rate_limit_general_limit=1,
+        rate_limit_general_window_seconds=60,
+    )
+    app = create_app(settings)
+
+    with TestClient(app) as client:
+        headers = {"Origin": "http://localhost:3000"}
+        first = client.get("/auth/me", headers=headers)
+        limited = client.get("/auth/me", headers=headers)
+
+    assert first.status_code == 401
+    assert first.headers["access-control-allow-origin"] == "http://localhost:3000"
+    assert limited.status_code == 429
+    assert limited.headers["access-control-allow-origin"] == "http://localhost:3000"
+    assert limited.headers["X-Request-ID"]
 
 
 def test_docs_available_outside_live(client: TestClient) -> None:
@@ -116,6 +201,7 @@ def test_live_hides_docs() -> None:
         llm_openai_api_key="sk-synthetic-not-a-real-key",
         llm_openai_model="owner-selected-model",
         llm_daily_budget_paise=1,
+        rate_limit_enabled=False,
     )
 
     app: FastAPI = create_app(settings)

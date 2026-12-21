@@ -4,7 +4,7 @@ COMPOSE ?= docker compose
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down build logs seed test test-unit test-integration lint format typecheck check eval eval-inquiry eval-sales web-install web-check web-e2e web-e2e-flows site-install site-check site-e2e site-lighthouse seo-refresh analytics-digest manager-run accounting-export ops-check replay shadow
+.PHONY: help up down build logs seed test test-unit test-integration lint format typecheck check eval eval-inquiry eval-sales web-install web-check web-e2e web-e2e-flows site-install site-check site-e2e site-lighthouse seo-refresh analytics-digest manager-run accounting-export ops-check security-scan encryption-check red-team privacy-retention replay shadow
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -100,4 +100,16 @@ accounting-export: ## Mock accounting pack + reconciliation (pass ARGS="--owner-
 
 ops-check: ## Ops alerts/backups/rehearsals (pass ARGS="alerts --queue-depth N ... | restore-drill --mock --snapshot-name X | rollback --mock --plan-key K --role owner")
 	$(PYTHON) -m travelos.observability.cli $(ARGS)
+
+security-scan: ## Scan tracked files for secrets and PII (never reads .env)
+	$(PYTHON) -m travelos.security.scan
+
+encryption-check: ## Verify encrypted fields are ciphertext at rest (pass ARGS="--database-url ...")
+	$(PYTHON) -m travelos.security.encryption_check $(ARGS)
+
+red-team: ## Run the deterministic injection/PII-fishing red-team suite
+	$(PYTHON) -m travelos.security.red_team
+
+privacy-retention: ## Purge rows past owner-configured retention (fails closed if unset)
+	$(PYTHON) -m travelos.privacy.cli retention
 

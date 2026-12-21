@@ -97,6 +97,10 @@ EXPECTED_ROUTES = {
     ("GET", "/public/quotes/{token}"),
     ("GET", "/public/quotes/{token}/document"),
     ("POST", "/public/quotes/{token}/accept"),
+    ("POST", "/privacy/customers/{customer_id}/export"),
+    ("POST", "/privacy/exports/apply/{approval_id}"),
+    ("POST", "/privacy/customers/{customer_id}/erase"),
+    ("POST", "/privacy/erasures/apply/{approval_id}"),
 }
 
 
@@ -417,6 +421,10 @@ def test_inquiry_write_denies_roles_without_crm_write(
         ("GET", "/autonomy/policies"),
         ("PUT", "/autonomy/policies/quote.send"),
         ("POST", "/quotes/price-overrides"),
+        ("POST", "/privacy/customers/00000000-0000-0000-0000-0000000000aa/export"),
+        ("POST", "/privacy/exports/apply/00000000-0000-0000-0000-0000000000aa"),
+        ("POST", "/privacy/customers/00000000-0000-0000-0000-0000000000aa/erase"),
+        ("POST", "/privacy/erasures/apply/00000000-0000-0000-0000-0000000000aa"),
     ],
 )
 def test_protected_routes_reject_anonymous_callers(
@@ -584,3 +592,73 @@ def test_price_override_allows_owner(auth_client: TestClient, make_user, login) 
     # The permission check passed; the synthetic calculation does not exist.
     assert response.status_code == 404
     assert response.json() == {"error": "not_found"}
+
+
+# --------------------------------------------------------------------------
+# Privacy workflows (task 038)
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("role", ["owner", "agent"])
+def test_privacy_export_allows_owner_and_agent(
+    auth_client: TestClient, make_user, login, role: str
+) -> None:
+    token = login_as(login, auth_client, make_user, role)
+
+    response = auth_client.post(
+        "/privacy/customers/00000000-0000-0000-0000-0000000000aa/export",
+        json={},
+        headers=bearer(token),
+    )
+
+    # The permission check passed; the synthetic customer does not exist.
+    assert response.status_code == 404
+    assert response.json() == {"error": "privacy_not_found"}
+
+
+@pytest.mark.parametrize("role", ["admin", "accountant"])
+def test_privacy_export_denies_other_roles(
+    auth_client: TestClient, make_user, login, audit_rows, role: str
+) -> None:
+    token = login_as(login, auth_client, make_user, role)
+
+    response = auth_client.post(
+        "/privacy/customers/00000000-0000-0000-0000-0000000000aa/export",
+        json={},
+        headers=bearer(token),
+    )
+
+    assert response.status_code == 403
+    assert response.json() == {"error": "permission_denied"}
+    assert audit_rows("auth.permission_denied")
+
+
+@pytest.mark.parametrize("role", ["admin", "agent", "accountant"])
+def test_privacy_erasure_denies_every_role_but_owner(
+    auth_client: TestClient, make_user, login, audit_rows, role: str
+) -> None:
+    token = login_as(login, auth_client, make_user, role)
+
+    response = auth_client.post(
+        "/privacy/customers/00000000-0000-0000-0000-0000000000aa/erase",
+        json={},
+        headers=bearer(token),
+    )
+
+    assert response.status_code == 403
+    assert response.json() == {"error": "permission_denied"}
+    assert audit_rows("auth.permission_denied")
+
+
+def test_privacy_erasure_allows_owner(auth_client: TestClient, make_user, login) -> None:
+    token = login_as(login, auth_client, make_user, "owner")
+
+    response = auth_client.post(
+        "/privacy/customers/00000000-0000-0000-0000-0000000000aa/erase",
+        json={},
+        headers=bearer(token),
+    )
+
+    # The permission check passed; the synthetic customer does not exist.
+    assert response.status_code == 404
+    assert response.json() == {"error": "privacy_not_found"}

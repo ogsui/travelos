@@ -40,6 +40,8 @@ class Permission(StrEnum):
     TASKS_READ = "tasks:read"
     AUTONOMY_READ = "autonomy:read"
     AUTONOMY_WRITE = "autonomy:write"
+    PRIVACY_EXPORT = "privacy:export"
+    PRIVACY_ERASE = "privacy:erase"
 
 
 MFA_REQUIRED_ROLES = frozenset({Role.OWNER, Role.ADMIN})
@@ -70,6 +72,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.APPROVALS_DECIDE,
             Permission.TASKS_READ,
             Permission.AUTONOMY_READ,
+            Permission.PRIVACY_EXPORT,
         }
     ),
     Role.ACCOUNTANT: frozenset(

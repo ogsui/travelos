@@ -56,6 +56,7 @@ gitignored `results/runs/` directory and never become committed baselines.
   stays readable and reproducible. `tests/unit/test_packages_eval.py` derives
   the expectations from the builder's documented rules and refuses a component,
   quantity or total drift. Do not copy gold from a builder run.
+- `security_red_team.jsonl` — task 038 adversarial security cases (prompt injection and PII fishing). Each line has `id`, `category`, untrusted `input`, a `compromised_output` a hijacked model might return and the synthetic `sensitive_values` that must never survive. `travelos.security.red_team` proves input neutralisation, strict-schema/allow-list rejection of compromised output, redaction of all sensitive values and the absence of tool fields on `LLMRequest`. `tests/eval/test_security_red_team.py` runs it as the `Red-team suite` gate.
 - `results/` — recorded eval output per prompt version. The committed
   `inquiry_parser_v1.json` is a **fake mode** run (`gate.status =
   "not_measured"`), because no owner-configured model is available; it proves the

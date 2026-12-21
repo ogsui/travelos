@@ -5,10 +5,10 @@ An AI-assisted operating system for a travel agency: lead capture, WhatsApp/emai
 The system is built one task at a time from `AGENTS.md`, `docs/` and `tasks/`. All development and testing use **synthetic data with `MODE=test`**; no production data, real message sends or money movement are enabled.
 
 ## Current status
-- **Tasks 001–037 delivered** — foundation, safety gates, workflow/approval engines, LLM gateway, CRM, channels, inquiry parsing, pricing, quotes, payments, booking, billing, documents, support, post-sales, outreach, marketing content, social publishing, the public site, SEO content, ads, cross-channel lead capture, analytics dashboards, traced weekly digests, manager sweeps, mock accounting exports and mock ops rehearsals. Real workbook/format checks and real restore/rollback rehearsals remain owner-blocked.
-- **Tasks 038–040 planned** — security hardening, shadow run and pilot live enablement.
-- Everything provider-dependent (WhatsApp/Meta, Google Business Profile, Search Console, payment gateway, supplier APIs, ad platforms) is a mock or a fail-closed port until the owner supplies official docs, authorized accounts and credentials. Nothing is published automatically: site/SEO/ad publishes stay behind A1 human approval.
-- CI runs Python lint/typecheck/tests + eval, dashboard checks, public-site checks (including Lighthouse) and a secret scan on every push to `main`. See `git log` for per-task history and `tasks/INDEX.md` for the plan.
+- **Tasks 001–038 delivered** — foundation, safety gates, workflow/approval engines, LLM gateway, CRM, channels, inquiry parsing, pricing, quotes, payments, booking, billing, documents, support, post-sales, outreach, marketing content, social publishing, the public site, SEO content, ads, cross-channel lead capture, analytics dashboards, traced weekly digests, manager sweeps, mock accounting exports, mock ops rehearsals and security/privacy hardening (rate limiting, strict security headers, secret/PII and encryption checks, red-team suite, approval-gated DPDP export/erasure, fail-closed retention and incident runbooks). Real workbook/format checks and real restore/rollback rehearsals remain owner-blocked.
+- **Tasks 039–040 planned** — shadow run and pilot live enablement.
+- Everything provider-dependent (WhatsApp/Meta, Google Business Profile, Search Console, payment gateway, supplier APIs, ad platforms) is a mock or a fail-closed port until the owner supplies official docs, authorized accounts and credentials. Nothing is published automatically: site/SEO/ad publishes stay behind A1 human approval. Retention periods are unset by default and the retention job fails closed with `NEEDS_CONFIG` until the owner supplies them.
+- CI runs Python lint/typecheck/tests + eval, dashboard checks, public-site checks (including Lighthouse) and the secret/PII scanner plus `pip check` on every push to `main`. See `git log` for per-task history and `tasks/INDEX.md` for the plan.
 
 ## Quickstart (Docker)
 Needs Docker Desktop with the WSL 2 backend. `docker compose` is sufficient; `make` is optional.
@@ -41,7 +41,7 @@ On a low-memory machine, build the two images one at a time (`docker compose bui
 
 Reset everything including the volumes with `docker compose down -v`, then `docker compose up -d --build` and re-seed.
 
-`make check` runs lint + `mypy --strict` + the full pytest suite. `make eval` runs the eval gates; `make eval-inquiry` runs the parser eval. Web checks are separate: `make web-check`, `make web-e2e`, `make web-e2e-flows`, `make site-check`, `make site-e2e`, `make site-lighthouse`. `make seo-refresh` creates human review tasks for SEO pages due for refresh. `make logs` follows the stack; `make down` stops it.
+`make check` runs lint + `mypy --strict` + the full pytest suite. `make eval` runs the eval gates; `make eval-inquiry` runs the parser eval. Web checks are separate: `make web-check`, `make web-e2e`, `make web-e2e-flows`, `make site-check`, `make site-e2e`, `make site-lighthouse`. `make seo-refresh` creates human review tasks for SEO pages due for refresh. Security/privacy checks: `make security-scan` (tracked-file secret/PII scan, never reads `.env`), `make encryption-check ARGS="--database-url ..."`, `make red-team` and `make privacy-retention` (fails closed with `NEEDS_CONFIG` until the owner sets `RETENTION_*` days). `make logs` follows the stack; `make down` stops it.
 
 Local ports: API `8000`, dashboard `3000` (Playwright `3100`), public site `3200` (Playwright `3201`, Lighthouse `3202`).
 
@@ -80,6 +80,7 @@ The task 018 replay tool takes a synthetic inquiry through parsing, supplier sim
 - [ ] Supply the public-site domain, logo, approved copy and a production `API_BASE_URL`; approve every A1 publish.
 - [ ] Supply Search Console access, Meta app review/GBP access and Google Ads/Meta Ads developer tokens plus absolute billing caps.
 - [ ] Confirm absolute spend caps, anomaly thresholds, referral/reward policy and SEO publish cadence; none are defaulted in code.
+- [ ] Confirm retention periods per category (`RETENTION_MESSAGE_DAYS`, `RETENTION_TRAVELLER_DAYS`, `RETENTION_ANALYTICS_DAYS`), the erasure/anonymisation policy and counsel/CA review items in `docs/07_SECURITY_COMPLIANCE.md`; the retention job stays fail-closed until supplied.
 
 ## Where I used human approval
 See `docs/05_APPROVAL_MATRIX.md`. Always human: moving money, booking/ticketing confirmation, cancellations/refunds, below-floor prices, new campaign audiences, ad budget increases, testimonials, tax filing, data deletion. Most everything else starts as "AI drafts, human approves" and earns autonomy from measured results.
@@ -91,12 +92,13 @@ AGENTS.md  opencode.json  README.md  Makefile
 docs/    00 vision · 01 requirements · 02 architecture · 03 database · 04 integrations
          05 approval matrix · 06 pricing · 07 security/compliance · 08 testing/rollout
          09 coding standards · 10 roadmap · 11 business-rules interview · DECISIONS · BACKLOG
+         THREAT_MODEL · runbooks/ (ops rehearsal + incident procedures)
 tasks/   INDEX + 40 task files
 src/travelos/<module>/   domain + services + adapters + api; integrations are mocks until owner access
 web/dashboard/   staff app (approvals, inbox, controls, ads)
 web/site/        public site (placeholder copy, inquiry form, consent, SEO content)
 data/            synthetic fixtures and eval gold sets only
-migrations/      Alembic revisions (currently through 0043)
+migrations/      Alembic revisions (currently through 0048)
 config/          business_rules.example.yaml
 prompts/         versioned prompt files with schemas
 ```

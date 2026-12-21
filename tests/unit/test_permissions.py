@@ -44,6 +44,17 @@ def test_price_override_is_owner_only() -> None:
     ]
 
 
+def test_privacy_erase_is_owner_only() -> None:
+    assert [role for role in Role if has_permission(role, Permission.PRIVACY_ERASE)] == [Role.OWNER]
+
+
+def test_privacy_export_allows_owner_and_agent_only() -> None:
+    assert [role for role in Role if has_permission(role, Permission.PRIVACY_EXPORT)] == [
+        Role.OWNER,
+        Role.AGENT,
+    ]
+
+
 def test_every_role_can_read_approvals_and_autonomy() -> None:
     for role in Role:
         assert has_permission(role, Permission.APPROVALS_READ), role
@@ -91,6 +102,7 @@ def test_agent_is_limited_to_crm_quotes_and_approvals() -> None:
             Permission.APPROVALS_DECIDE,
             Permission.TASKS_READ,
             Permission.AUTONOMY_READ,
+            Permission.PRIVACY_EXPORT,
         }
     )
 

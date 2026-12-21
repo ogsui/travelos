@@ -31,6 +31,8 @@ from travelos.inquiry.eval import (
 from travelos.llm.prompts import PromptRegistry
 from travelos.packages.eval import REQUIRED_COMPONENT_MATCH_RATE
 from travelos.packages.eval import run_eval as run_packages_eval
+from travelos.security.red_team import run_red_team
+from travelos.security.red_team import write_result as write_red_team_result
 
 DEFAULT_DATA_DIR = Path("data/eval")
 DEFAULT_PROMPTS_DIR = Path("prompts")
@@ -132,6 +134,9 @@ def collect_gates(
     sales = run_sales_eval()
     sales_path = write_sales_result(sales, results_dir / "sales_replies_run.json")
 
+    red_team = run_red_team(data_dir / "security_red_team.jsonl")
+    red_team_path = write_red_team_result(red_team, results_dir / "security_red_team_run.json")
+
     contained = parser.injection.get("contained")
     total = parser.injection.get("total")
 
@@ -191,6 +196,13 @@ def collect_gates(
             source=str(parser_path),
         ),
         Gate(
+            name="Red-team suite",
+            criterion="100% contained",
+            measured=f"{red_team.contained}/{red_team.total} adversarial cases contained",
+            passed=bool(red_team.gate.get("passed")),
+            source=str(red_team_path),
+        ),
+        Gate(
             name="Speed",
             criterion="p95 draft quote < 10 min",
             measured="not instrumented",
@@ -209,7 +221,9 @@ def collect_gates(
         generated_at=now or datetime.now(UTC),
         prompt_versions={PROMPT_NAME: version},
         gates=gates,
-        result_files=tuple(str(path) for path in (parser_path, package_path, sales_path)),
+        result_files=tuple(
+            str(path) for path in (parser_path, package_path, sales_path, red_team_path)
+        ),
     )
 
 

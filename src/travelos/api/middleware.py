@@ -20,7 +20,13 @@ _SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Content-Security-Policy": (
+        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    ),
+    "Cache-Control": "no-store",
 }
+_HSTS_HEADER = "Strict-Transport-Security"
+_HSTS_VALUE = "max-age=31536000; includeSubDomains"
 
 
 def _request_id(request: Request) -> str:
@@ -35,8 +41,9 @@ class RequestContextMiddleware:
     caveats of ``BaseHTTPMiddleware``.
     """
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, *, secure_cookies: bool = False) -> None:
         self.app = app
+        self._secure_cookies = secure_cookies
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -60,6 +67,10 @@ class RequestContextMiddleware:
                 headers.append((b"x-request-id", request_id.encode("ascii")))
                 for name, value in _SECURITY_HEADERS.items():
                     headers.append((name.lower().encode("ascii"), value.encode("ascii")))
+                if self._secure_cookies:
+                    headers.append(
+                        (_HSTS_HEADER.lower().encode("ascii"), _HSTS_VALUE.encode("ascii"))
+                    )
                 message["headers"] = headers
             await send(message)
 

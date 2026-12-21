@@ -85,10 +85,12 @@ def test_collect_gates_measures_the_real_synthetic_gold_sets(tmp_path: Path) -> 
     assert measured["Packages"].passed is True
     assert measured["Sales replies (deterministic)"].passed is True
     assert measured["Injection suite"].passed is True
+    assert measured["Red-team suite"].passed is True
     assert measured["Pricing"].passed is None
     assert measured["Speed"].passed is None
     assert value.prompt_versions["inquiry_parser"] >= 1
     assert any("inquiry_parser" in name for name in value.result_files)
+    assert any("security_red_team_run.json" in name for name in value.result_files)
 
 
 def test_main_fails_when_a_measured_gate_fails(

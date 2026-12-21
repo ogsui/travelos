@@ -223,6 +223,21 @@ class Settings(BaseSettings):
     # real secret before a gateway is enabled; an unset secret fails closed.
     payment_webhook_secret: SecretStr | None = None
 
+    # Request rate limiting (task 038). These are abuse ceilings, not business
+    # policy; deployments may raise them through the environment.
+    rate_limit_enabled: bool = True
+    rate_limit_general_limit: int = Field(default=600, ge=1, le=100_000)
+    rate_limit_general_window_seconds: int = Field(default=60, ge=1, le=86_400)
+    rate_limit_auth_limit: int = Field(default=60, ge=1, le=100_000)
+    rate_limit_auth_window_seconds: int = Field(default=300, ge=1, le=86_400)
+
+    # Data retention (task 038). Deliberately unset: the owner must supply each
+    # period explicitly. While any period is missing the retention job fails
+    # closed with NEEDS_CONFIG and purges nothing.
+    retention_message_days: int | None = Field(default=None, ge=1, le=36_500)
+    retention_traveller_days: int | None = Field(default=None, ge=1, le=36_500)
+    retention_analytics_days: int | None = Field(default=None, ge=1, le=36_500)
+
     @model_validator(mode="after")
     def _escalation_before_expiry(self) -> Settings:
         if self.approval_escalation_minutes >= self.approval_ttl_minutes:

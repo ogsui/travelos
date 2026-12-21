@@ -40,6 +40,10 @@ celery_app.conf.update(
             "task": "travelos.llm.purge_expired",
             "schedule": crontab(hour=3, minute=30),
         },
+        "privacy-retention": {
+            "task": "travelos.privacy.retention_purge",
+            "schedule": crontab(hour=3, minute=45),
+        },
         "autonomy-demote": {
             "task": "travelos.autonomy.demote",
             "schedule": crontab(hour=2, minute=30),

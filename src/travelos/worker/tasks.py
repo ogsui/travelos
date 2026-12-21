@@ -16,6 +16,8 @@ from travelos.core.clock import Clock
 from travelos.core.config import get_settings
 from travelos.core.db import session_scope
 from travelos.llm.retention import LLMCallRetentionService
+from travelos.privacy.errors import PrivacyConfigError
+from travelos.privacy.retention import RetentionService
 from travelos.security.sessions import AuthSessionService
 from travelos.worker.celery_app import celery_app
 from travelos.worker.runtime import get_session_factory
@@ -113,6 +115,23 @@ def purge_expired_llm_calls() -> int:
             report.cutoff.isoformat(),
         )
     return report.deleted
+
+
+@celery_app.task(name="travelos.privacy.retention_purge")  # type: ignore[untyped-decorator]
+def purge_privacy_retention() -> int:
+    """Daily: purge rows past owner-configured retention; fail closed if unset."""
+
+    service = RetentionService.from_settings(get_settings())
+    try:
+        service.ensure_configured()
+        with session_scope(get_session_factory()) as db:
+            report = service.purge(db)
+    except PrivacyConfigError as exc:
+        logger.warning("privacy retention skipped: %s", exc)
+        return 0
+    if report.total_touched:
+        logger.info("privacy retention purged %s row(s)", report.total_touched)
+    return report.total_touched
 
 
 @celery_app.task(name="travelos.autonomy.demote")  # type: ignore[untyped-decorator]

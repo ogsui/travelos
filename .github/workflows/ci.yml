@@ -128,20 +128,26 @@ jobs:
         run: npm run lighthouse
 
   secrets:
-    name: secret scan
+    name: secret and dependency scan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Detect private keys and env files
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install
         run: |
-          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
-            echo "Committed .env file found"
-            exit 1
-          fi
-          if git grep -nE 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY'; then
-            echo "Private key material found"
-            exit 1
-          fi
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Secret and PII scan
+        run: python -m travelos.security.scan
+
+      - name: Dependency consistency
+        run: pip check

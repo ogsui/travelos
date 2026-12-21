@@ -50,6 +50,7 @@ BUSINESS_TABLES = {
     "price_calculations",
     "price_snapshots",
     "pricing_rule_sets",
+    "privacy_erasures",
     "quote_events",
     "quote_group_options",
     "quote_groups",
@@ -487,6 +488,7 @@ def test_required_indexes_and_unique_constraints_exist(schema_engine) -> None:
         "tax_rule_tables": {("tenant_id", "version")},
         "quote_events": {("quote_id", "position")},
         "quote_price_overrides": {("tenant_id", "authorised_calculation_id")},
+        "privacy_erasures": {("approval_id",), ("tenant_id", "customer_id")},
     }
     for table, expected in expected_unique.items():
         actual = {tuple(c["column_names"]) for c in inspector.get_unique_constraints(table)}

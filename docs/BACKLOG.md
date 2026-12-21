@@ -290,3 +290,9 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Hosting choice, budget, backup destination/retention and deploy credentials remain owner-supplied; all backup and deploy adapters are fail-closed mocks.
 - The CLI alerts command evaluates rules with an empty metric set; a real exporter/scraper needs the owner hosting decision.
 - A true restore drill from a real backup and a production rollback rehearsal are still outstanding acceptance items.
+- Retention periods per category (`RETENTION_MESSAGE_DAYS`, `RETENTION_TRAVELLER_DAYS`, `RETENTION_ANALYTICS_DAYS`) are owner-supplied and have no defaults; the retention job fails closed with NEEDS_CONFIG and purges nothing until the owner confirms each period.
+- The erasure policy (anonymise in place while keeping non-PII financial/audit references) needs owner confirmation and counsel review; the system never deletes issued invoices, ledger entries, bookings, approvals or audit rows.
+- DPDP/CERT-In breach reporting timelines and the counsel/CA review items in `docs/07_SECURITY_COMPLIANCE.md` remain owner inputs before live use.
+- Dependency-vulnerability scanning with a live advisory database (e.g. `pip-audit`, Dependabot or equivalent) is not wired because it needs a new dependency/licence decision; CI currently runs the secret/PII scanner and `pip check`.
+- Real hosting hardening (WAF/DDoS, TLS termination, network segmentation) and production on-call/paging credentials remain owner-supplied.
+- Rate-limit defaults (`RATE_LIMIT_*`) are abuse ceilings, not business policy; production values should be reviewed against expected traffic.
