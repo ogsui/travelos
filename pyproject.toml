@@ -28,7 +28,7 @@ dependencies = [
 
 [project.optional-dependencies]
 pdf = [
-    "weasyprint>=62,<67",
+    "weasyprint>=62,<71",
 ]
 dev = [
     "pytest>=8.3,<10",
