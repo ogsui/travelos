@@ -187,12 +187,78 @@ def test_unhandled_exception_returns_request_id(test_settings: Settings) -> None
     }
 
 
-def test_live_hides_docs() -> None:
+def test_live_hides_docs(database_url: str, db_factory) -> None:
+    from datetime import UTC, datetime
+
+    from travelos.approval.matrix import CATALOG
+    from travelos.core.models import AutonomyPolicy, FeatureFlag, User
+    from travelos.observability.models import OpsDrill
+    from travelos.pilot.checklist import GO_LIVE_ITEMS
+    from travelos.pilot.service import PilotService
+    from travelos.security.encryption import StaticKeyProvider, set_key_provider
+    from travelos.shadow.models import ShadowGoNoGo
+
+    now = datetime(2026, 12, 23, 9, 0, tzinfo=UTC)
+    with db_factory() as db:
+        owner = User(email="owner@example.test", password_hash="synthetic-hash", role="owner")
+        db.add(owner)
+        db.flush()
+        db.add(
+            ShadowGoNoGo(
+                decision="go",
+                checklist={"ready": True},
+                signed_by=owner.id,
+                signed_at=now,
+            )
+        )
+        db.add(
+            OpsDrill(
+                kind="rollback",
+                digest="rollback:synthetic-plan-v1",
+                status="passed",
+                external_ref="synthetic-rollback-ref",
+                performed_by_role="owner",
+            )
+        )
+        db.add(
+            OpsDrill(
+                kind="backup_restore",
+                digest="synthetic-backup-v1",
+                status="passed",
+                external_ref="restored:synthetic-backup-v1",
+                performed_by_role="system",
+            )
+        )
+        for action, spec in CATALOG.items():
+            db.add(AutonomyPolicy(action_type=action, level=spec.default_level.value))
+        db.add(FeatureFlag(key="email", value={"enabled": True}))
+        service = PilotService(db, clock=lambda: now)
+        service.record_channel_stage(
+            "email",
+            1,
+            "enabled",
+            "synthetic-owner-enabled-email",
+            actor_id=owner.id,
+            actor_role="owner",
+        )
+        service.sign_checklist(
+            {item.key: f"synthetic-ref-{item.key}" for item in GO_LIVE_ITEMS},
+            {
+                "channel": "email",
+                "product_reference": "synthetic-product",
+                "staff_reference": "synthetic-staff",
+                "owner_reference": "synthetic-owner",
+            },
+            actor_id=owner.id,
+            actor_role="owner",
+        )
+        db.commit()
+
     settings = Settings(
         _env_file=None,
         mode=Mode.LIVE,
         live_confirmed=True,
-        database_url="postgresql+psycopg://user:pass@db:5432/travelos",
+        database_url=database_url,
         redis_url="redis://redis:6379/0",
         secret_key="b" * 40,
         public_base_url="https://travelos.example.com",
@@ -202,12 +268,16 @@ def test_live_hides_docs() -> None:
         llm_openai_model="owner-selected-model",
         llm_daily_budget_paise=1,
         rate_limit_enabled=False,
+        kill_switches={"email": True},
     )
+    set_key_provider(StaticKeyProvider(b"0123456789abcdef0123456789abcdef"))
+    try:
+        app: FastAPI = create_app(settings)
 
-    app: FastAPI = create_app(settings)
-
-    assert app.docs_url is None
-    assert app.openapi_url is None
-    with TestClient(app) as client:
-        assert client.get("/health").json()["mode"] == "live"
-        assert client.get("/docs").status_code == 404
+        assert app.docs_url is None
+        assert app.openapi_url is None
+        with TestClient(app) as client:
+            assert client.get("/health").json()["mode"] == "live"
+            assert client.get("/docs").status_code == 404
+    finally:
+        set_key_provider(None)

@@ -915,6 +915,13 @@ Two Playwright configs keep the fail-closed checks separate from the data-filled
 ## Failure-injection tests
 Supplier timeout/5xx/slow; price changes mid-flow; duplicate webhooks; Redis restart; worker crash mid-booking (idempotency); WhatsApp 24h window expiry; template rejection; payment webhook before link record; clock skew; huge attachments.
 
+## Live pilot enablement (task 040)
+- `tests/unit/test_pilot_readiness.py` pins evidence/scope validation, canonical digests and every startup gate (including LOCKED overrides, autonomy violations, staged channel order and unstaged flags).
+- `tests/integration/test_pilot_readiness_integration.py` verifies all LOCKED catalogue specs resolve below `auto`, append-only checklist history in ORM and PostgreSQL, owner-only evidence/channel writes, staged enablement that never touches `feature_flags`, deterministic 14-day monitoring counts with `incident_free: null`, and `create_app` refusing live startup until every gate is recorded. `tests/integration/test_health.py` verifies `GET /ready` and docs hiding in a fully prepared live app.
+- `tests/integration/test_route_access.py` registers all four `/pilot` routes; `tests/integration/test_schema.py` covers the two new tables.
+- Dashboard `/pilot` has Vitest component/API tests, axe checks on fail-closed and populated screens, route protection and an `e2e:flows` journey (agent monitors; owner signs evidence and stage 1 with zero outbound audit events).
+- Human gates remain owner-driven: `docs/PILOT_GO_LIVE.md`, `docs/PILOT_ROLLBACK_PLAN.md` and `docs/STAFF_TRAINING.md` must be completed with real owner evidence before live startup is permitted; the rehearsal recorded by the mock adapter is not a production restore.
+
 ## Shadow mode (task 039)
 30 days or >= 100 real inquiries (whichever is longer): real inquiries are copied in by staff or via read-only channel; the system produces parsed requirements, quotes and drafts; **nothing is sent**. Staff record what they actually did. Weekly review report: accuracy, price difference, time saved, near-misses, what staff changed and why. Owner signs a go/no-go.
 
@@ -928,7 +935,7 @@ Supplier timeout/5xx/slow; price changes mid-flow; duplicate webhooks; Redis res
 Live mode with all actions at A1; real customers, limited scope (e.g. domestic flights + hotels, a few staff, one channel). Daily review for 2 weeks. Expand scope only after gates hold. Rollback = flip kill switches + revert to manual process (documented, rehearsed).
 
 ## Go-live checklist
-Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DPDP/marketing setup · Backups restore-tested · Kill switches rehearsed · On-call plan · No-training LLM agreement in place · All LOCKED actions verified · Staff trained · Customer-facing disclosures (AI assistance, privacy notice) published.
+Accountant signed tax tables and invoice templates · Lawyer reviewed consent/DPDP/marketing setup · Backups restore-tested · Kill switches rehearsed · On-call plan · No-training LLM agreement in place · All LOCKED actions verified · Staff trained · Customer-facing disclosures (AI assistance, privacy notice) published. `docs/PILOT_GO_LIVE.md` maps each item to the startup guard; `docs/PILOT_ROLLBACK_PLAN.md` and `docs/STAFF_TRAINING.md` cover rollback and training.
 
 ## Mock payment foundation (task 019a)
 `tests/unit/test_payment_adapter.py` pins the mock link (`payments.invalid`, no card data), HMAC verification over the exact body, allow-listed webhook statuses, and a schema scan that rejects card/PAN/CVV-style column names. `tests/integration/test_payments.py` seeds real quotes and covers exact-paise instalment validation, audited schedule creation, approval-gated links (pending vs auto with a test double), and duplicate/late/out-of-order webhook handling with no state regression. No gateway is contacted and no money moves.

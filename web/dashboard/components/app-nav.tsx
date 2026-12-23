@@ -10,14 +10,18 @@ const ITEMS = [
   { href: "/ads", label: "Ads" },
   { href: "/analytics", label: "Analytics" },
   { href: "/shadow", label: "Shadow run" },
+  { href: "/pilot", label: "Pilot" },
 ];
 
 const CONTROL_ROLES = new Set(["owner", "admin"]);
-const SHADOW_ROLES = new Set(["owner", "admin", "agent"]);
+const OPERATOR_ROLES = new Set(["owner", "admin", "agent"]);
 
 export function AppNav({ role }: { role: string }) {
   const pathname = usePathname();
-  const visible = ITEMS.filter((item) => item.href !== "/shadow" || SHADOW_ROLES.has(role));
+  const visible = ITEMS.filter(
+    (item) =>
+      (item.href !== "/shadow" && item.href !== "/pilot") || OPERATOR_ROLES.has(role),
+  );
   const items = CONTROL_ROLES.has(role)
     ? [...visible, { href: "/controls", label: "Controls" }]
     : visible;

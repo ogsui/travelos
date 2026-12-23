@@ -110,6 +110,10 @@ EXPECTED_ROUTES = {
     ("GET", "/shadow/reports/{report_id}"),
     ("GET", "/shadow/go-no-go"),
     ("POST", "/shadow/go-no-go"),
+    ("GET", "/pilot/status"),
+    ("GET", "/pilot/monitoring"),
+    ("POST", "/pilot/checklist"),
+    ("POST", "/pilot/channels"),
 }
 
 
@@ -443,6 +447,10 @@ def test_inquiry_write_denies_roles_without_crm_write(
         ("GET", "/shadow/reports/00000000-0000-0000-0000-0000000000aa"),
         ("GET", "/shadow/go-no-go"),
         ("POST", "/shadow/go-no-go"),
+        ("GET", "/pilot/status"),
+        ("GET", "/pilot/monitoring"),
+        ("POST", "/pilot/checklist"),
+        ("POST", "/pilot/channels"),
     ],
 )
 def test_protected_routes_reject_anonymous_callers(

@@ -5,10 +5,12 @@ from __future__ import annotations
 from typing import Literal
 
 from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from travelos import __version__
 from travelos.core.config import Mode, Settings
+from travelos.pilot.service import PilotService
 
 router = APIRouter(tags=["ops"])
 
@@ -40,7 +42,7 @@ def health(request: Request) -> HealthResponse:
 
 
 @router.get("/ready", response_model=ReadyResponse)
-def ready(request: Request) -> ReadyResponse:
+def ready(request: Request) -> ReadyResponse | JSONResponse:
     """Readiness: configuration is valid for the current mode.
 
     Database and Redis checks are added by their owning tasks (002/004); this
@@ -48,6 +50,20 @@ def ready(request: Request) -> ReadyResponse:
     """
 
     settings = _settings(request)
+    if settings.mode is Mode.LIVE:
+        try:
+            with request.app.state.session_factory() as db:
+                report = PilotService(db, settings=settings).readiness()
+        except Exception:
+            return JSONResponse(
+                status_code=503,
+                content={"error": "pilot_readiness_unavailable"},
+            )
+        if not report.ready:
+            return JSONResponse(
+                status_code=503,
+                content={"error": "pilot_not_ready", "missing": list(report.missing)},
+            )
     return ReadyResponse(
         service=settings.app_name,
         mode=settings.mode,

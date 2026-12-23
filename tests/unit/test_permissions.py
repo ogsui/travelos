@@ -76,6 +76,18 @@ def test_shadow_signoff_is_owner_only() -> None:
     ]
 
 
+def test_pilot_read_allows_owner_admin_and_agent_only() -> None:
+    assert [role for role in Role if has_permission(role, Permission.PILOT_READ)] == [
+        Role.OWNER,
+        Role.AGENT,
+        Role.ADMIN,
+    ]
+
+
+def test_pilot_write_is_owner_only() -> None:
+    assert [role for role in Role if has_permission(role, Permission.PILOT_WRITE)] == [Role.OWNER]
+
+
 def test_every_role_can_read_approvals_and_autonomy() -> None:
     for role in Role:
         assert has_permission(role, Permission.APPROVALS_READ), role
@@ -126,6 +138,7 @@ def test_agent_is_limited_to_crm_quotes_and_approvals() -> None:
             Permission.PRIVACY_EXPORT,
             Permission.SHADOW_READ,
             Permission.SHADOW_WRITE,
+            Permission.PILOT_READ,
         }
     )
 

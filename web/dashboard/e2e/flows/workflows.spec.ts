@@ -157,9 +157,82 @@ test("a shadow run copies an inquiry, records feedback, generates a report and i
   }
 });
 
+test("an agent monitors pilot readiness and the owner signs evidence and stage 1", async ({
+  page,
+  browser,
+}) => {
+  await signIn(page, "agent");
+  await page.goto("/pilot");
+
+  await expect(page.getByRole("heading", { name: "Live pilot readiness & monitoring" })).toBeVisible();
+  await expect(page.getByText("Not ready")).toBeVisible();
+  await expect(page.getByText("Only the owner can sign go-live evidence or record channel stages.")).toBeVisible();
+  await expect(page.getByText("Owner review required; no automatic incident verdict.").first()).toBeVisible();
+
+  const evidenceLabels = [
+    "Accountant signed tax tables and invoice templates",
+    "Lawyer reviewed consent/DPDP/marketing setup",
+    "Backups restore-tested",
+    "Kill switches rehearsed",
+    "On-call plan",
+    "No-training LLM agreement in place",
+    "All LOCKED actions verified in staging",
+    "Staff trained",
+    "Customer-facing disclosures published",
+    "Shadow run signed go by the owner",
+    "Rollback rehearsed",
+    "Narrow pilot scope approved by the owner",
+    "Staged channel enablement recorded",
+  ];
+
+  const ownerContext = await browser.newContext();
+  try {
+    const owner = await ownerContext.newPage();
+    await signIn(owner, "owner");
+    await owner.goto("/pilot");
+
+    await owner.getByLabel("Single pilot channel").selectOption("email");
+    for (const label of ["Product scope reference", "Pilot staff roster reference", "Owner scope approval reference"]) {
+      await owner.getByLabel(label).fill("synthetic-pilot-scope-ref");
+    }
+    for (const label of evidenceLabels) {
+      await owner.getByLabel(label, { exact: true }).fill("synthetic-pilot-evidence-ref");
+    }
+    await owner.getByRole("button", { name: "Sign go-live checklist" }).click();
+
+    await expect(owner.getByText("Go-live evidence signed.")).toBeVisible();
+    await expect(owner.getByText("No owner go-live checklist has been signed yet.")).toHaveCount(0);
+    await expect(owner.getByText("Not ready")).toBeVisible();
+
+    await owner.getByLabel("Status").selectOption("enabled");
+    await owner.getByLabel("Evidence reference").fill("synthetic-owner-enabled-email");
+    await owner.getByRole("button", { name: "Record stage" }).click();
+
+    await expect(owner.getByText("Channel stage recorded.")).toBeVisible();
+    await expect(owner.getByText("Ready", { exact: true }).first()).toBeVisible();
+    await expect(owner.getByText("Stage 1: email")).toBeVisible();
+    await expect(owner.getByText(/Active channel flags: email/)).toBeVisible();
+  } finally {
+    await ownerContext.close();
+  }
+
+  const monitoring = await page.request.get(`${MOCK}/pilot/monitoring`, {
+    headers: { Authorization: "Bearer agent-token" },
+  });
+  expect(monitoring.ok()).toBeTruthy();
+  const body = (await monitoring.json()) as {
+    incident_free: null;
+    outbound_audit_events: Record<string, number>;
+    auto_approved_locked_actions: number;
+  };
+  expect(body.incident_free).toBeNull();
+  expect(Object.values(body.outbound_audit_events).reduce((a, b) => a + b, 0)).toBe(0);
+  expect(body.auto_approved_locked_actions).toBe(0);
+});
+
 test("populated screens have no serious axe violations", async ({ page }) => {
   await signIn(page, "agent");
-  for (const route of ["/approvals", `/approvals/${APPROVE_ID}`, "/inbox", "/shadow"]) {
+  for (const route of ["/approvals", `/approvals/${APPROVE_ID}`, "/inbox", "/shadow", "/pilot"]) {
     await page.goto(route);
     await page.addScriptTag({ path: AXE });
     const result = await page.evaluate(async (): Promise<{ violations: AxeViolation[] }> => {

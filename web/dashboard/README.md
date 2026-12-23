@@ -6,7 +6,7 @@ kill-switch panel at `/controls`, axe checks and the full
 approve/edit/reject/escalate browser suite. Later slices add the read-only
 `/ads` view of campaigns and offline conversions (031b), the `/analytics`
 overview (033), where margin figures are removed by the API for non-finance
-roles, and `/shadow` (039), the `MODE=shadow`-only 30-day shadow run. All data
+roles, `/shadow` (039), the `MODE=shadow`-only 30-day shadow run, and `/pilot` (040), the live go-live readiness and first-two-weeks monitoring view. All data
 comes from the server-side API client; the browser only holds an
 httpOnly session cookie.
 
@@ -54,3 +54,4 @@ better than showing stale approvals.
 - No real customer data in development. Use `MODE=test` and synthetic data.
 - `/ads` is read-only: campaigns need A1 approval and budget increases stay owner-only; no browser control calls an ad platform.
 - `/shadow` works only when the API runs with `MODE=shadow`; it shows an explicit fail-closed state for `403`, `shadow_mode_required` or an API outage rather than an empty run. Owner/admin/agent can copy inquiries, record staff feedback and generate weekly reports; only the owner can sign the append-only go/no-go decision, and `go` is disabled until every checklist gate passes. No browser control sends anything to a customer or supplier.
+- `/pilot` shows the live go-live checklist, LOCKED action verification, staged channel plan and 14-day recorded counts; `incident_free` is never claimed automatically. Only the owner can sign go-live evidence or record a channel stage, and recording a stage never enables a kill switch or sends anything.

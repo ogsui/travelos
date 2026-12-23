@@ -8,6 +8,18 @@ import type { LoginState } from "@/lib/auth";
 import type { DecisionState } from "@/lib/decision";
 import { setFlag } from "@/lib/flags";
 import { updateDraft } from "@/lib/inbox";
+import {
+  recordPilotChannelStage,
+  signPilotChecklist,
+} from "@/lib/pilot";
+import {
+  PILOT_CHANNELS,
+  PILOT_EVIDENCE_FIELDS,
+  PILOT_SCOPE_FIELDS,
+  PILOT_STAGE_STATUSES,
+  type PilotAction,
+  type PilotActionState,
+} from "@/lib/pilot-state";
 import { submitDecision } from "@/lib/review";
 import type { SaveState } from "@/lib/save";
 import type { FlagState } from "@/lib/save";
@@ -429,6 +441,97 @@ export const signShadowGoNoGoAction: ShadowAction = async (_previous, formData) 
   }
   revalidatePath("/shadow");
   redirect(`/shadow?notice=${decision}`);
+};
+
+function pilotFailure(error: unknown): PilotActionState {
+  if (!(error instanceof ApiError)) {
+    return { status: "error", message: GENERIC_ERROR };
+  }
+  const messages: Record<string, string> = {
+    pilot_validation_failed: "Check the form: every evidence reference is required.",
+    pilot_permission_denied: "Only the owner can sign go-live evidence or stage channels.",
+    pilot_conflict: "That channel stage conflicts with the recorded rollout order.",
+    pilot_not_ready: "The live readiness checklist is not complete.",
+    permission_denied: "Your role cannot perform this pilot action.",
+    api_unavailable: UNAVAILABLE_ERROR,
+    api_not_configured: UNAVAILABLE_ERROR,
+  };
+  const known = Object.hasOwn(messages, error.code) ? messages[error.code] : undefined;
+  return {
+    status: "error",
+    message: known ?? `The API refused the pilot action (${error.code}).`,
+  };
+}
+
+export const signPilotChecklistAction: PilotAction = async (_previous, formData) => {
+  const items: Record<string, string> = {};
+  for (const item of PILOT_EVIDENCE_FIELDS) {
+    const value = field(formData, item.key, 300);
+    if (!value) {
+      return { status: "error", message: "Every go-live checklist item needs an evidence reference." };
+    }
+    items[item.key] = value;
+  }
+  const scope: Record<string, string> = {};
+  for (const item of PILOT_SCOPE_FIELDS) {
+    const value = field(formData, `scope_${item.key}`, 300);
+    if (!value) {
+      return { status: "error", message: "Every pilot scope field needs an evidence reference." };
+    }
+    scope[item.key] = value;
+  }
+  if (!PILOT_CHANNELS.includes(scope.channel as (typeof PILOT_CHANNELS)[number])) {
+    return { status: "error", message: "Choose a supported pilot channel." };
+  }
+
+  const token = await getSessionToken();
+  if (!token) {
+    redirect("/login");
+  }
+  try {
+    await signPilotChecklist(token, items, scope);
+  } catch (error) {
+    return pilotFailure(error);
+  }
+  revalidatePath("/pilot");
+  redirect("/pilot?notice=checklist");
+};
+
+export const recordPilotChannelStageAction: PilotAction = async (_previous, formData) => {
+  const channel = field(formData, "channel", 40);
+  const stageOrderRaw = field(formData, "stage_order", 4);
+  const status = field(formData, "status", 20);
+  const evidenceRef = field(formData, "evidence_ref", 300);
+
+  if (!PILOT_CHANNELS.includes(channel as (typeof PILOT_CHANNELS)[number])) {
+    return { status: "error", message: "Choose a supported channel." };
+  }
+  if (!/^\d+$/.test(stageOrderRaw) || !Number.isSafeInteger(Number(stageOrderRaw))) {
+    return { status: "error", message: "Stage order must be a whole number from 1 to 20." };
+  }
+  if (!PILOT_STAGE_STATUSES.includes(status as (typeof PILOT_STAGE_STATUSES)[number])) {
+    return { status: "error", message: "Choose planned, enabled or rolled_back." };
+  }
+  if (!evidenceRef) {
+    return { status: "error", message: "Enter the owner's evidence reference." };
+  }
+
+  const token = await getSessionToken();
+  if (!token) {
+    redirect("/login");
+  }
+  try {
+    await recordPilotChannelStage(token, {
+      channel,
+      stage_order: Number(stageOrderRaw),
+      status,
+      evidence_ref: evidenceRef,
+    });
+  } catch (error) {
+    return pilotFailure(error);
+  }
+  revalidatePath("/pilot");
+  redirect("/pilot?notice=channel");
 };
 
 export async function logoutAction(): Promise<void> {

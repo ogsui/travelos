@@ -433,7 +433,7 @@ code {
 .count {
   background: #e7e2d5;
   border-radius: 999px;
-  color: var(--muted);
+  color: var(--ink);
   font-size: 0.8rem;
   font-weight: 700;
   min-width: 1.75rem;
@@ -779,6 +779,48 @@ details summary {
   cursor: pointer;
   font-weight: 600;
   margin-top: 0.75rem;
+}
+
+/* Pilot readiness and monitoring */
+
+.pilot-fieldset {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.85rem;
+}
+
+.pilot-fieldset legend {
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0 0.35rem;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.pilot-table {
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  width: 100%;
+}
+
+.pilot-table th,
+.pilot-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.45rem 0.5rem;
+  text-align: left;
+}
+
+.pilot-table th {
+  font-weight: 700;
+}
+
+.pilot-table tr:last-child td {
+  border-bottom: 0;
 }
 
 @media (max-width: 30rem) {

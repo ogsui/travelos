@@ -15,6 +15,7 @@ import travelos.core.models
 import travelos.crm.models
 import travelos.inquiry.models
 import travelos.llm.models
+import travelos.pilot.models
 import travelos.pricing.records
 import travelos.privacy.models
 import travelos.quotes.records

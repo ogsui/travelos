@@ -47,6 +47,8 @@ BUSINESS_TABLES = {
     "message_drafts",
     "messages",
     "outbox_events",
+    "pilot_channel_stages",
+    "pilot_go_live_checklists",
     "price_calculations",
     "price_snapshots",
     "pricing_rule_sets",

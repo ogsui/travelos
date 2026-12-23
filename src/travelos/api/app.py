@@ -41,6 +41,8 @@ from travelos.core.logging import configure_logging, get_request_id
 from travelos.inquiry.api import router as inquiries_router
 from travelos.inquiry.parser import InquiryParser
 from travelos.llm.factory import build_gateway
+from travelos.pilot.api import router as pilot_router
+from travelos.pilot.startup import assert_live_ready
 from travelos.privacy.api import router as privacy_router
 from travelos.quotes.presentation import DEFAULT_PRESENTATION_PATH
 from travelos.quotes.public_api import router as public_quotes_router
@@ -84,6 +86,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             },
         )
         try:
+            if resolved.mode is Mode.LIVE:
+                assert_live_ready(session_factory, resolved)
             yield
         finally:
             for name in ("web_form_rate_limiter", "quote_link_limiter"):
@@ -189,6 +193,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(seo_router)
     app.include_router(privacy_router)
     app.include_router(shadow_router)
+    app.include_router(pilot_router)
 
     @app.exception_handler(HTTPException)
     async def http_exception(_request: Request, exc: HTTPException) -> JSONResponse:

@@ -141,11 +141,50 @@ const shadowIntakes = [];
 const shadowFeedback = [];
 const shadowReports = [];
 const shadowGoNoGo = [];
+const pilotChecklists = [];
+const pilotStages = [];
 let shadowSequence = 1;
+let pilotSequence = 1;
+
+const PILOT_EVIDENCE_KEYS = [
+  "accountant_tax_templates",
+  "legal_dpdp_review",
+  "backup_restore_tested",
+  "kill_switches_rehearsed",
+  "on_call_plan",
+  "llm_no_training_agreement",
+  "locked_actions_verified",
+  "staff_trained",
+  "customer_disclosures_published",
+  "shadow_go_no_go_signed",
+  "rollback_rehearsed",
+  "pilot_scope_approved",
+  "staged_channel_plan",
+];
+const PILOT_SCOPE_KEYS = [
+  "channel",
+  "product_reference",
+  "staff_reference",
+  "owner_reference",
+];
+const PILOT_CHANNELS = [
+  "whatsapp",
+  "email",
+  "sms",
+  "instagram",
+  "facebook",
+  "google_business",
+  "web_form",
+];
 
 function nextShadowId() {
   shadowSequence += 1;
   return `01970000-0000-7000-8000-${String(shadowSequence).padStart(12, "0")}`;
+}
+
+function nextPilotId() {
+  pilotSequence += 1;
+  return `01980000-0000-7000-8000-${String(pilotSequence).padStart(12, "0")}`;
 }
 
 const snapshot = structuredClone({
@@ -157,6 +196,8 @@ const snapshot = structuredClone({
   shadowFeedback,
   shadowReports,
   shadowGoNoGo,
+  pilotChecklists,
+  pilotStages,
 });
 
 function resetState() {
@@ -170,11 +211,14 @@ function resetState() {
       shadowFeedback,
       shadowReports,
       shadowGoNoGo,
+      pilotChecklists,
+      pilotStages,
     }[key];
     target.length = 0;
     target.push(...structuredClone(rows));
   }
   shadowSequence = 1;
+  pilotSequence = 1;
 }
 
 function buildShadowChecklist() {
@@ -231,6 +275,110 @@ function buildShadowChecklist() {
     feedback_count: shadowFeedback.length,
     outbound_event_count: 0,
     checked_at: NOW,
+  };
+}
+
+function buildPilotStatus() {
+  const checklist = pilotChecklists[0] ?? null;
+  const evidence = checklist?.items ?? {};
+  const scope = checklist?.scope ?? {};
+  const enabled = pilotStages.filter((stage) => stage.status === "enabled");
+  const singleStage =
+    enabled.length === 1 &&
+    enabled[0].stage_order === 1 &&
+    enabled[0].channel === scope.channel;
+  const items = PILOT_EVIDENCE_KEYS.map((key) => ({
+    key,
+    label: key.replaceAll("_", " "),
+    passed: Boolean(evidence[key]),
+    detail: evidence[key] ? `Reference: ${evidence[key]}` : "No owner evidence reference recorded",
+  }));
+  items.push(
+    {
+      key: "autonomy_policies_seeded",
+      label: "Every catalogue action has a stored autonomy policy",
+      passed: Boolean(checklist),
+      detail: checklist ? "Seeded policy table present" : "No seeded policy table in the mock",
+    },
+    {
+      key: "all_actions_at_a1",
+      label: "Every action starts at A1 or A0",
+      passed: Boolean(checklist),
+      detail: checklist ? "No policy above A1 in the mock" : "No owner checklist yet",
+    },
+    {
+      key: "single_staged_channel",
+      label: "Exactly one channel enabled in stage 1",
+      passed: singleStage,
+      detail: singleStage
+        ? `${enabled[0].channel} enabled at stage 1`
+        : "No matching stage 1 channel recorded",
+    },
+    {
+      key: "no_unstaged_flags",
+      label: "No active channel flag outside the staged plan",
+      passed: singleStage,
+      detail: singleStage ? "Enabled flags match the staged plan" : "Unstaged or missing channel flag",
+    },
+  );
+  return {
+    ready: items.every((item) => item.passed),
+    items,
+    missing: items.filter((item) => !item.passed).map((item) => item.key),
+    locked_violations: [],
+    autonomy_violations: [],
+    checklist,
+    channels: [...pilotStages].sort((a, b) => a.stage_order - b.stage_order),
+    locked_actions: [
+      "booking.confirm",
+      "booking.cancel_amend_refund",
+      "campaign.audience",
+      "marketing.publish_testimonial",
+      "privacy.customer_delete",
+      "quote.below_floor",
+      "payment.supplier_payment",
+      "billing.tax_filing",
+      "ads.budget_increase",
+      "outreach.cold_contact",
+      "admin.change_autonomy",
+      "admin.change_kill_switch",
+    ].map((actionType) => ({
+      action_type: actionType,
+      default_level: actionType === "booking.confirm" ? "A1" : "A0",
+      max_level: actionType === "booking.confirm" ? "A1" : "A0",
+      owner_only: actionType !== "booking.confirm",
+      four_eyes: ["payment.supplier_payment", "billing.tax_filing"].includes(actionType),
+      stored_level: null,
+      decision: actionType === "booking.confirm" ? "needs_approval" : "deny",
+      verified: true,
+    })),
+  };
+}
+
+function buildPilotMonitoring() {
+  const status = buildPilotStatus();
+  return {
+    window_days: 14,
+    period_start: "2026-11-21",
+    period_end: "2026-12-05",
+    pending_approvals: approvals.filter((row) => row.status === "pending").length,
+    decided_approvals: approvals.filter((row) => row.status !== "pending").length,
+    open_human_tasks: tasks.filter((row) => row.status === "open").length,
+    open_ops_alerts: 0,
+    outbound_audit_events: {
+      "quote.sent": 0,
+      "channel.outbound_sent": 0,
+      "social.post_published": 0,
+      "seo.page_published": 0,
+      "postsale.testimonial_published": 0,
+    },
+    auto_approved_locked_actions: 0,
+    active_channel_flags: status.channels
+      .filter((stage) => stage.status === "enabled")
+      .map((stage) => stage.channel),
+    checklist_ready: status.ready,
+    incident_free: null,
+    incident_free_note: "Owner review required; no automatic incident verdict.",
   };
 }
 
@@ -761,6 +909,85 @@ async function route(req, res) {
       signed_at: NOW,
     };
     shadowGoNoGo.unshift(row);
+    return json(res, 200, row);
+  }
+
+  if (path === "/pilot/status" && method === "GET") {
+    return json(res, 200, buildPilotStatus());
+  }
+  if (path === "/pilot/monitoring" && method === "GET") {
+    return json(res, 200, buildPilotMonitoring());
+  }
+  if (path === "/pilot/checklist" && method === "POST") {
+    if (user.role !== "owner") {
+      return json(res, 403, { error: "pilot_permission_denied" });
+    }
+    const body = await readBody(req);
+    const items = body.items ?? {};
+    const scope = body.scope ?? {};
+    if (
+      PILOT_EVIDENCE_KEYS.some((key) => typeof items[key] !== "string" || !items[key].trim()) ||
+      Object.keys(items).some((key) => !PILOT_EVIDENCE_KEYS.includes(key)) ||
+      PILOT_SCOPE_KEYS.some((key) => typeof scope[key] !== "string" || !scope[key].trim()) ||
+      Object.keys(scope).some((key) => !PILOT_SCOPE_KEYS.includes(key)) ||
+      !PILOT_CHANNELS.includes(scope.channel)
+    ) {
+      return json(res, 422, { error: "pilot_validation_failed" });
+    }
+    const row = {
+      id: nextPilotId(),
+      items,
+      scope,
+      digest: `synthetic-pilot-digest-${pilotChecklists.length + 1}`,
+      signed_by: user.id,
+      signed_at: NOW,
+      item_count: PILOT_EVIDENCE_KEYS.length,
+    };
+    pilotChecklists.unshift(row);
+    return json(res, 200, { checklist: row, readiness: buildPilotStatus() });
+  }
+  if (path === "/pilot/channels" && method === "POST") {
+    if (user.role !== "owner") {
+      return json(res, 403, { error: "pilot_permission_denied" });
+    }
+    const body = await readBody(req);
+    const order = body.stage_order;
+    if (
+      !PILOT_CHANNELS.includes(body.channel) ||
+      !Number.isInteger(order) ||
+      order < 1 ||
+      order > 20 ||
+      !["planned", "enabled", "rolled_back"].includes(body.status) ||
+      typeof body.evidence_ref !== "string" ||
+      !body.evidence_ref.trim()
+    ) {
+      return json(res, 422, { error: "pilot_validation_failed" });
+    }
+    const existing = pilotStages.find((stage) => stage.channel === body.channel);
+    if (existing && existing.stage_order !== order) {
+      return json(res, 409, { error: "pilot_conflict" });
+    }
+    const lower = pilotStages.filter((stage) => stage.stage_order < order);
+    if (lower.length !== order - 1 || lower.some((stage) => stage.status !== "enabled")) {
+      return json(res, 409, { error: "pilot_conflict" });
+    }
+    if (body.status === "enabled" && pilotStages.some((stage) => stage.status === "enabled" && stage.channel !== body.channel)) {
+      return json(res, 409, { error: "pilot_conflict" });
+    }
+    const row = {
+      id: existing?.id ?? nextPilotId(),
+      channel: body.channel,
+      stage_order: order,
+      status: body.status,
+      evidence_ref: body.evidence_ref.trim(),
+      decided_by: user.id,
+      decided_at: NOW,
+    };
+    if (existing) {
+      Object.assign(existing, row);
+      return json(res, 200, existing);
+    }
+    pilotStages.push(row);
     return json(res, 200, row);
   }
 

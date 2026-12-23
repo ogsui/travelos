@@ -5,7 +5,7 @@
 - Money: `<name>_paise BIGINT` + `currency CHAR(3)`. No float/numeric money columns (a test scans the models).
 - Enums stored as text with CHECK constraints. JSONB for raw provider payloads, immutable snapshots and versioned policy payloads (pricing rules, tax rows, calculation inputs/outputs).
 - (enc) = field-level encrypted. PII never appears in logs or LLM prompts unredacted.
-- Append-only tables (`audit_log`, `llm_calls`, `price_snapshots`, `competitor_snapshots`, `pricing_rule_sets`, `tax_rule_tables`, `fx_rates`, `price_calculations`, `shadow_go_no_go`) have UPDATE/DELETE revoked or trigger-blocked. `requirements` is append-only at the ORM layer (see task 010c notes) until a DB trigger can coexist with the tenant-purge path. `outbox_events` is deliberately mutable: `status`, `attempts` and `available_at` move through the delivery state machine.
+- Append-only tables (`audit_log`, `llm_calls`, `price_snapshots`, `competitor_snapshots`, `pricing_rule_sets`, `tax_rule_tables`, `fx_rates`, `price_calculations`, `shadow_go_no_go`, `pilot_go_live_checklists`) have UPDATE/DELETE revoked or trigger-blocked. `requirements` is append-only at the ORM layer (see task 010c notes) until a DB trigger can coexist with the tenant-purge path. `outbox_events` is deliberately mutable: `status`, `attempts` and `available_at` move through the delivery state machine.
 - Every external write carries an `idempotency_key` (unique).
 
 ## Identity & platform
@@ -241,6 +241,11 @@ Migration `0037` adds `social_accounts` (platform, account_ref, token_ref, token
 
 ## Social metrics and triage (task 028b)
 Migration `0038` adds `social_metric_samples` (account, optional scheduled post, metric, non-negative integer value, captured_at, source, idempotency key unique per tenant/account), `social_inbox_items` (account, external_ref unique per tenant/account, kind comment/direct_message, encrypted body, received_at, status, deterministic category) and `social_replies` (inbox item, account, encrypted body, status, approval). Metric counts are integers, not money. Comment/DM text is untrusted customer data, encrypted at rest; triage is a deterministic keyword scan that classifies thanks/FAQ/complaint/other, and complaints create a high-priority `human_tasks` row instead of a drafted reply. Replies are drafts behind `social.reply` (A1→A2); nothing is sent.
+
+## Live pilot readiness (task 040)
+Migration `0050` adds two tables:
+- `pilot_go_live_checklists` — append-only (ORM listeners + `pilot_go_live_checklists_block_mutation`/`pilot_go_live_checklists_block_truncate` triggers) owner sign-off of 13 evidence references (JSONB `items`), the narrow pilot scope (JSONB `scope` with `channel`, `product_reference`, `staff_reference`, `owner_reference`), a canonical SHA-256 `digest` unique per tenant, `signed_by` and `signed_at`. Holds owner-supplied references only, never legal wording, credentials or customer data; audit rows contain only digest and item count.
+- `pilot_channel_stages` — owner-recorded rollout plan (`channel`, `stage_order >= 1`, status `planned|enabled|rolled_back`, `evidence_ref`, `decided_by/at`), unique per tenant/channel and per tenant/stage order. Recording a stage never changes `feature_flags` or any kill switch.
 
 ## Shadow run (task 039)
 Migration `0049` adds four tables used only when `MODE=shadow`:
