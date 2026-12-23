@@ -20,13 +20,14 @@ from travelos.approval.service import AutonomyService, SeedReport
 from travelos.core.config import Mode, Settings, get_settings
 from travelos.core.db import build_engine, build_session_factory, session_scope
 from travelos.core.logging import configure_logging
+from travelos.resources import default_resource, in_source_checkout
 from travelos.synthetic import generate_dataset, write_dataset
 from travelos.synthetic.generator import SyntheticDataset
 from travelos.synthetic.loader import SeedCrmReport, seed_crm
 
 logger = logging.getLogger("travelos.admin.seed")
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = default_resource("data").parent
 
 
 def data_root(settings: Settings) -> Path:
@@ -34,7 +35,9 @@ def data_root(settings: Settings) -> Path:
 
     if settings.data_dir:
         return Path(settings.data_dir)
-    return REPO_ROOT / "data"
+    if in_source_checkout():
+        return REPO_ROOT / "data"
+    return Path.cwd() / "data"
 
 
 def seed_autonomy_policies(settings: Settings) -> SeedReport:

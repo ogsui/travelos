@@ -23,10 +23,15 @@ from travelos.replay.service import (
     load_cases,
     replay,
 )
+from travelos.resources import default_resource, in_source_checkout, resource_path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = default_resource("data").parent
 DEFAULT_OUTPUT = Path("data/replay")
-CHROMIUM_HELPER = REPO_ROOT / "web" / "dashboard" / "tools" / "html_to_pdf.mjs"
+CHROMIUM_HELPER = (
+    REPO_ROOT / "web" / "dashboard" / "tools" / "html_to_pdf.mjs"
+    if in_source_checkout()
+    else Path("web/dashboard/tools/html_to_pdf.mjs")
+)
 
 
 def chromium_pdf(html: str) -> bytes:
@@ -48,8 +53,12 @@ def chromium_pdf(html: str) -> bytes:
 
 
 def migrate(url: str) -> None:
-    config = Config(str(REPO_ROOT / "alembic.ini"))
-    config.set_main_option("script_location", str(REPO_ROOT / "migrations"))
+    config = (
+        Config(str(REPO_ROOT / "alembic.ini"))
+        if (REPO_ROOT / "alembic.ini").is_file()
+        else Config()
+    )
+    config.set_main_option("script_location", str(resource_path("migrations")))
     config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
     config.attributes["configure_logger"] = False
     command.upgrade(config, "head")

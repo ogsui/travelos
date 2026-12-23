@@ -39,8 +39,9 @@ from travelos.pricing.models import (
     RuleStatus,
     TcsPolicy,
 )
+from travelos.resources import default_resource
 
-DEFAULT_RULES_PATH = Path("config/business_rules.yaml")
+DEFAULT_RULES_PATH = default_resource("config/business_rules.yaml")
 
 _BPS_PER_PERCENT = Decimal(100)
 

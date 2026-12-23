@@ -87,6 +87,28 @@ with `docker compose down -v`, then `make up` and re-seed.
 Local ports: API `8000`, dashboard `3000` (Playwright `3100`), public site `3200` (Playwright
 `3201`, Lighthouse `3202`).
 
+## Install as a Python package
+
+TravelOS is also a typed, MIT-licensed Python 3.12 package with bundled prompts, schemas,
+synthetic fixtures, example config and migrations:
+```sh
+python -m pip wheel . --no-deps -w dist
+python -m venv .venv
+.venv\Scripts\python -m pip install dist/travelos-*.whl
+travelos --version
+travelos eval
+travelos serve
+```
+```python
+from travelos import Mode, Settings, create_app, resource_path
+
+app = create_app(Settings(_env_file=None, mode=Mode.TEST))
+print(resource_path("prompts/inquiry_parser.md"))
+```
+Place `config/business_rules.yaml`, `prompts/` or `data/` in your working directory to override
+bundled resources. See [docs/PACKAGING.md](docs/PACKAGING.md) for the CLI, PEP 561 typing,
+migrations from an installed wheel and owner-gated PyPI publishing.
+
 ## Quickstart without Docker
 
 Python 3.12 is enough for the backend checks; Node 22+ is needed for the web apps.
@@ -166,7 +188,7 @@ See `docs/10_ROADMAP.md`, `docs/BACKLOG.md` and `tasks/INDEX.md` for the full pl
 - `docs/04_INTEGRATIONS.md`, `docs/05_APPROVAL_MATRIX.md`, `docs/06_PRICING.md`
 - `docs/07_SECURITY_COMPLIANCE.md`, `docs/THREAT_MODEL.md`, `docs/runbooks/`
 - `docs/08_TESTING_EVAL.md`, `docs/09_CODING_STANDARDS.md`, `docs/10_ROADMAP.md`
-- `docs/PILOT_GO_LIVE.md`, `docs/PILOT_ROLLBACK_PLAN.md`, `docs/STAFF_TRAINING.md`
+- `docs/PILOT_GO_LIVE.md`, `docs/PILOT_ROLLBACK_PLAN.md`, `docs/STAFF_TRAINING.md`, `docs/PACKAGING.md`
 - `docs/DECISIONS.md`, `docs/BACKLOG.md`, `CHANGELOG.md`
 
 ## Human approvals

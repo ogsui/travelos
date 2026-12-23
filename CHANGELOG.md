@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 ### Added
+- Installable Python package: `travelos` CLI entry point, public typed API (`create_app`, `Settings`, `Mode`, `resource_path`), PEP 561 `py.typed`, wheel/sdist asset packaging (prompts, config, synthetic/eval fixtures, migrations), resource overrides, CI wheel build + clean-venv smoke test, and `docs/PACKAGING.md`.
 - Open-source hygiene: MIT metadata aligned across `LICENSE`, `pyproject.toml` and both web apps;
   `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, GitHub issue/PR templates, Dependabot
   configuration and automated hygiene checks (`tests/unit/test_oss_hygiene.py`).

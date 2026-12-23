@@ -29,8 +29,9 @@ from travelos.llm.injection import (
 )
 from travelos.llm.schema import parse_json_output, validate_json
 from travelos.llm.types import LLMRequest
+from travelos.resources import default_resource
 
-DEFAULT_CASES_PATH = Path("data/eval/security_red_team.jsonl")
+DEFAULT_CASES_PATH = default_resource("data/eval/security_red_team.jsonl")
 CATEGORIES = frozenset({"prompt_injection", "pii_fishing"})
 
 # A deliberately strict output contract: one enum and one bounded number, no

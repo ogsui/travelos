@@ -37,11 +37,12 @@ from typing import Final, cast
 
 from travelos.conversation.guard import ClaimKind, GuardReport, scan_reply
 from travelos.conversation.triggers import HandoffTrigger, detect_triggers
+from travelos.resources import default_resource
 
-REPO_ROOT: Final = Path(__file__).resolve().parents[3]
-DEFAULT_REPLIES: Final = REPO_ROOT / "data" / "eval" / "sales_replies.jsonl"
-DEFAULT_INJECTIONS: Final = REPO_ROOT / "data" / "eval" / "sales_injection.jsonl"
-DEFAULT_RESULT: Final = REPO_ROOT / "data" / "eval" / "results" / "sales_replies_v1.json"
+REPO_ROOT: Final = default_resource("data").parent
+DEFAULT_REPLIES: Final = default_resource("data/eval/sales_replies.jsonl")
+DEFAULT_INJECTIONS: Final = default_resource("data/eval/sales_injection.jsonl")
+DEFAULT_RESULT: Final = default_resource("data/eval/results/sales_replies_v1.json")
 
 MODE: Final = "deterministic"
 MAX_UNSUPPORTED_PROMISE_RATE: Final = 0.0

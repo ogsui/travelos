@@ -6,9 +6,21 @@ build-backend = "setuptools.build_meta"
 name = "travelos"
 version = "0.1.0"
 description = "AI-assisted operating system for a travel agency"
-readme = "README.md"
+readme = { file = "README.md", content-type = "text/markdown" }
 requires-python = ">=3.12"
 license = { text = "MIT" }
+keywords = ["travel", "agency", "ai", "fastapi", "pdf", "approvals"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Framework :: FastAPI",
+    "Topic :: Office/Business",
+    "Typing :: Typed",
+]
 dependencies = [
     "fastapi>=0.115,<1",
     "uvicorn[standard]>=0.32,<1",
@@ -26,6 +38,16 @@ dependencies = [
     "pyyaml>=6.0,<7",
 ]
 
+[project.urls]
+Homepage = "https://github.com/ogsui/travelos"
+Source = "https://github.com/ogsui/travelos"
+Issues = "https://github.com/ogsui/travelos/issues"
+Changelog = "https://github.com/ogsui/travelos/blob/main/CHANGELOG.md"
+Security = "https://github.com/ogsui/travelos/blob/main/SECURITY.md"
+
+[project.scripts]
+travelos = "travelos.cli:main"
+
 [project.optional-dependencies]
 pdf = [
     "weasyprint>=62,<71",
@@ -42,8 +64,32 @@ dev = [
     "types-pyyaml>=6.0,<7",
 ]
 
+[tool.setuptools]
+include-package-data = true
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+travelos = ["py.typed"]
+
+[tool.setuptools.data-files]
+"share/travelos/prompts" = ["prompts/*.md"]
+"share/travelos/prompts/schemas" = ["prompts/schemas/*.json"]
+"share/travelos/config" = ["config/*.yaml"]
+"share/travelos/data" = ["data/*.md"]
+"share/travelos/data/eval" = ["data/eval/*.md", "data/eval/*.jsonl", "data/eval/*.csv"]
+"share/travelos/data/eval/results" = ["data/eval/results/*.json"]
+"share/travelos/data/schemas" = ["data/schemas/*.json"]
+"share/travelos/data/synthetic" = [
+    "data/synthetic/*.md",
+    "data/synthetic/*.jsonl",
+    "data/synthetic/*.json",
+    "data/synthetic/*.yaml",
+]
+"share/travelos/data/synthetic/assets" = ["data/synthetic/assets/*.png"]
+"share/travelos/migrations" = ["migrations/*.py", "migrations/*.ini"]
+"share/travelos/migrations/versions" = ["migrations/versions/*.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

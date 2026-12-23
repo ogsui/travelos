@@ -31,11 +31,12 @@ from travelos.packages.models import (
     ProblemCode,
     UnitBasis,
 )
+from travelos.resources import default_resource
 from travelos.suppliers.models import CancellationRules, FareRules, Offer
 
-REPO_ROOT: Final = Path(__file__).resolve().parents[3]
-DEFAULT_GOLD: Final = REPO_ROOT / "data" / "eval" / "package_gold.jsonl"
-DEFAULT_RESULT: Final = REPO_ROOT / "data" / "eval" / "results" / "package_components_v1.json"
+REPO_ROOT: Final = default_resource("data").parent
+DEFAULT_GOLD: Final = default_resource("data/eval/package_gold.jsonl")
+DEFAULT_RESULT: Final = default_resource("data/eval/results/package_components_v1.json")
 
 MODE: Final = "deterministic"
 REQUIRED_COMPONENT_MATCH_RATE: Final = 0.85

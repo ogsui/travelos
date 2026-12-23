@@ -40,6 +40,7 @@ from travelos.core.clock import Clock, SystemClock
 from travelos.core.errors import ValidationError as CoreValidationError
 from travelos.core.ids import uuid7
 from travelos.core.money import Money
+from travelos.resources import resource_dir
 from travelos.suppliers.errors import (
     BookingNotFoundError,
     BookingStateError,
@@ -73,7 +74,7 @@ from travelos.suppliers.models import (
     WalletBalance,
 )
 
-DATASET_DIR: Final = Path(__file__).resolve().parents[3] / "data" / "synthetic"
+DATASET_DIR: Final = resource_dir("data/synthetic", "supplier_inventory.jsonl")
 DEFAULT_INVENTORY_PATH: Final = DATASET_DIR / "supplier_inventory.jsonl"
 DEFAULT_SCENARIOS_PATH: Final = DATASET_DIR / "supplier_scenarios.jsonl"
 

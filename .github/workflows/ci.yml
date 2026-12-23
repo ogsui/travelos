@@ -127,6 +127,33 @@ jobs:
       - name: Lighthouse budget
         run: npm run lighthouse
 
+  package:
+    name: installable wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build wheel
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip wheel . --no-deps -w dist
+
+      - name: Install in a clean venv and smoke test outside the checkout
+        run: |
+          python -m venv "$RUNNER_TEMP/pkg-venv"
+          "$RUNNER_TEMP/pkg-venv/bin/pip" install dist/travelos-*.whl
+          mkdir -p "$RUNNER_TEMP/pkg-smoke"
+          (
+            cd "$RUNNER_TEMP/pkg-smoke"
+            "$RUNNER_TEMP/pkg-venv/bin/travelos" --version
+            "$RUNNER_TEMP/pkg-venv/bin/travelos" eval
+            "$RUNNER_TEMP/pkg-venv/bin/python" -c "from travelos import create_app, Settings, Mode, resource_path; app = create_app(Settings(_env_file=None, mode=Mode.TEST)); assert app.title == 'TravelOS'; assert resource_path('prompts/inquiry_parser.md').is_file()"
+          )
+
   secrets:
     name: secret and dependency scan
     runs-on: ubuntu-latest

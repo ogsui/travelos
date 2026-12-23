@@ -17,6 +17,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from travelos.resources import default_resource
+
 DEFAULT_DATABASE_URL = "postgresql+psycopg://travelos:travelos@localhost:5432/travelos"
 DEFAULT_REDIS_URL = "redis://localhost:6379/0"
 MIN_SECRET_LENGTH = 32
@@ -165,7 +167,7 @@ class Settings(BaseSettings):
 
     # LLM gateway (task 006). The fake provider is the only default and may
     # never run in live mode. Real providers need the owner's key and model.
-    prompts_dir: str = "prompts"
+    prompts_dir: str = str(default_resource("prompts"))
     llm_provider: str | None = None
     llm_provider_chain: list[str] = Field(default_factory=lambda: ["fake"])
     # Generic model overrides. The owner's preferred names are LLM_MODEL and

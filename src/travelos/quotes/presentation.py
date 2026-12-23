@@ -35,8 +35,9 @@ from pydantic import (
 )
 
 from travelos.quotes.errors import QuotePresentationConfigError
+from travelos.resources import default_resource
 
-DEFAULT_PRESENTATION_PATH = Path("config/business_rules.yaml")
+DEFAULT_PRESENTATION_PATH = default_resource("config/business_rules.yaml")
 _PRESENTATION_KEY = "quote_presentation"
 _BPS_PER_PERCENT = Decimal(100)
 _MAX_LOGO_BYTES = 2 * 1024 * 1024

@@ -31,11 +31,12 @@ from travelos.inquiry.eval import (
 from travelos.llm.prompts import PromptRegistry
 from travelos.packages.eval import REQUIRED_COMPONENT_MATCH_RATE
 from travelos.packages.eval import run_eval as run_packages_eval
+from travelos.resources import resource_dir
 from travelos.security.red_team import run_red_team
 from travelos.security.red_team import write_result as write_red_team_result
 
-DEFAULT_DATA_DIR = Path("data/eval")
-DEFAULT_PROMPTS_DIR = Path("prompts")
+DEFAULT_DATA_DIR = resource_dir("data/eval", "inquiry_gold.jsonl")
+DEFAULT_PROMPTS_DIR = resource_dir("prompts", "inquiry_parser.md")
 DEFAULT_RESULTS_DIR = Path("data/eval/results/runs")
 
 

@@ -22,6 +22,7 @@ from travelos.llm.providers.base import LLMProvider
 from travelos.llm.providers.fake import FakeProvider
 from travelos.llm.providers.openai_compatible import OpenAICompatibleProvider
 from travelos.llm.types import ProviderPolicy, ProviderPricing
+from travelos.resources import resolve_resource_path
 
 
 def build_provider_chain(settings: Settings) -> list[LLMProvider]:
@@ -141,7 +142,7 @@ def build_gateway(
         )
     return LLMGateway(
         providers=chain,
-        prompts=PromptRegistry(settings.prompts_dir),
+        prompts=PromptRegistry(resolve_resource_path(settings.prompts_dir)),
         clock=clock,
         audit=audit,
         cache=cache,
