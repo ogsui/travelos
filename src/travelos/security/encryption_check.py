@@ -22,6 +22,42 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 
 # Import every module that registers tables so Base.metadata is complete.
+import travelos.accounting.models
+import travelos.ads.models
+import travelos.analytics.models
+import travelos.approval.models
+import travelos.billing.models
+import travelos.booking.models
+import travelos.channels.models
+import travelos.conversation.models
+import travelos.core.models
+import travelos.crm.models
+import travelos.documents.models
+import travelos.inquiry.models
+import travelos.leads.models
+import travelos.llm.models
+import travelos.manager.models
+import travelos.market.models
+import travelos.market.records
+import travelos.marketing.models
+import travelos.observability.models
+import travelos.outreach.models
+import travelos.packages.models
+import travelos.packages.records
+import travelos.payments.models
+import travelos.postsales.models
+import travelos.pricing.models
+import travelos.pricing.records
+import travelos.privacy.models
+import travelos.quotes.models
+import travelos.quotes.records
+import travelos.seo.models
+import travelos.shadow.models
+import travelos.social.models
+import travelos.suppliers.models
+import travelos.suppliers.records
+import travelos.support.models
+import travelos.workflow.models  # noqa: F401
 from travelos.core.config import get_settings
 from travelos.core.db import Base, build_engine
 from travelos.core.errors import EncryptionError

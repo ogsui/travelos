@@ -53,6 +53,7 @@ from travelos.security.rate_limit import (
 )
 from travelos.security.sessions import AuthSessionService
 from travelos.seo.api import router as seo_router
+from travelos.shadow.api import router as shadow_router
 
 logger = logging.getLogger("travelos.api")
 
@@ -187,6 +188,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(public_quotes_router)
     app.include_router(seo_router)
     app.include_router(privacy_router)
+    app.include_router(shadow_router)
 
     @app.exception_handler(HTTPException)
     async def http_exception(_request: Request, exc: HTTPException) -> JSONResponse:

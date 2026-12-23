@@ -96,9 +96,70 @@ test("an escalated approval appears in the owner's task queue", async ({ page, b
   }
 });
 
+test("a shadow run copies an inquiry, records feedback, generates a report and is signed no-go by the owner", async ({
+  page,
+  browser,
+}) => {
+  await signIn(page, "agent");
+  await page.goto("/shadow");
+
+  await expect(page.getByText("No inquiries have been copied into the shadow run yet.")).toBeVisible();
+  await expect(page.getByText("Not ready")).toBeVisible();
+  await expect(page.getByText("Only the owner can sign the go/no-go decision.")).toBeVisible();
+
+  await page.getByLabel("External ID").fill("synthetic-shadow-flow-1");
+  await page.getByLabel("Occurred at (UTC)").fill("2026-11-20T09:00");
+  await page.getByLabel("Message body").fill("Synthetic shadow inquiry");
+  await page.getByRole("button", { name: "Copy inquiry" }).click();
+
+  await expect(page.getByText("Inquiry copied into the shadow run.")).toBeVisible();
+  await expect(page.getByText("email · synthetic-shadow-flow-1")).toBeVisible();
+
+  await page.getByText("Record feedback").click();
+  await page.getByLabel("Staff minutes").fill("10");
+  await page.getByLabel("Actual action").fill("Synthetic staff action");
+  await page.getByRole("button", { name: "Save feedback" }).click();
+
+  await expect(page.getByText("Staff feedback saved.")).toBeVisible();
+  await expect(page.getByText("Feedback recorded")).toBeVisible();
+  await expect(page.getByText("Synthetic staff action").first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Generate weekly report" }).click();
+
+  await expect(page.getByText("Weekly report generated.")).toBeVisible();
+  await expect(page.getByText("Week of 2026-11-16 to 2026-11-23")).toBeVisible();
+  await page.getByText("Report content").click();
+  await expect(page.getByText("Outbound audit events: 0")).toBeVisible();
+
+  const reports = await page.request.get(`${MOCK}/shadow/reports`, {
+    headers: { Authorization: "Bearer agent-token" },
+  });
+  expect(reports.ok()).toBeTruthy();
+  const reportRows = (await reports.json()) as { summary: { outbound_event_count: number } }[];
+  expect(reportRows[0].summary.outbound_event_count).toBe(0);
+
+  const ownerContext = await browser.newContext();
+  try {
+    const owner = await ownerContext.newPage();
+    await signIn(owner, "owner");
+    await owner.goto("/shadow");
+
+    await expect(owner.getByRole("button", { name: "Sign go" })).toBeDisabled();
+    await expect(owner.getByText(/0 outbound audit event/).first()).toBeVisible();
+    await owner.getByLabel("Decision notes").fill("Synthetic owner no-go decision");
+    await owner.getByRole("button", { name: "Sign no-go" }).click();
+
+    await expect(owner.getByText("No-go decision signed.")).toBeVisible();
+    await expect(owner.getByRole("heading", { name: "no_go", level: 4 })).toBeVisible();
+    await expect(owner.getByText("Synthetic owner no-go decision")).toBeVisible();
+  } finally {
+    await ownerContext.close();
+  }
+});
+
 test("populated screens have no serious axe violations", async ({ page }) => {
   await signIn(page, "agent");
-  for (const route of ["/approvals", `/approvals/${APPROVE_ID}`, "/inbox"]) {
+  for (const route of ["/approvals", `/approvals/${APPROVE_ID}`, "/inbox", "/shadow"]) {
     await page.goto(route);
     await page.addScriptTag({ path: AXE });
     const result = await page.evaluate(async (): Promise<{ violations: AxeViolation[] }> => {

@@ -50,5 +50,6 @@ test.describe("accessibility", () => {
     await expectAccessible(page, "/controls", true);
     await expectAccessible(page, "/ads", true);
     await expectAccessible(page, "/analytics", true);
+    await expectAccessible(page, "/shadow", true);
   });
 });

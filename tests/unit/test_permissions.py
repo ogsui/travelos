@@ -55,6 +55,27 @@ def test_privacy_export_allows_owner_and_agent_only() -> None:
     ]
 
 
+def test_shadow_read_allows_owner_admin_and_agent_only() -> None:
+    assert [role for role in Role if has_permission(role, Permission.SHADOW_READ)] == [
+        Role.OWNER,
+        Role.AGENT,
+        Role.ADMIN,
+    ]
+
+
+def test_shadow_write_allows_owner_and_agent_only() -> None:
+    assert [role for role in Role if has_permission(role, Permission.SHADOW_WRITE)] == [
+        Role.OWNER,
+        Role.AGENT,
+    ]
+
+
+def test_shadow_signoff_is_owner_only() -> None:
+    assert [role for role in Role if has_permission(role, Permission.SHADOW_SIGNOFF)] == [
+        Role.OWNER
+    ]
+
+
 def test_every_role_can_read_approvals_and_autonomy() -> None:
     for role in Role:
         assert has_permission(role, Permission.APPROVALS_READ), role
@@ -103,6 +124,8 @@ def test_agent_is_limited_to_crm_quotes_and_approvals() -> None:
             Permission.TASKS_READ,
             Permission.AUTONOMY_READ,
             Permission.PRIVACY_EXPORT,
+            Permission.SHADOW_READ,
+            Permission.SHADOW_WRITE,
         }
     )
 

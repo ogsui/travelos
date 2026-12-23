@@ -42,6 +42,9 @@ class Permission(StrEnum):
     AUTONOMY_WRITE = "autonomy:write"
     PRIVACY_EXPORT = "privacy:export"
     PRIVACY_ERASE = "privacy:erase"
+    SHADOW_READ = "shadow:read"
+    SHADOW_WRITE = "shadow:write"
+    SHADOW_SIGNOFF = "shadow:signoff"
 
 
 MFA_REQUIRED_ROLES = frozenset({Role.OWNER, Role.ADMIN})
@@ -59,6 +62,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.APPROVALS_READ,
             Permission.TASKS_READ,
             Permission.AUTONOMY_READ,
+            Permission.SHADOW_READ,
         }
     ),
     Role.AGENT: frozenset(
@@ -73,6 +77,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.TASKS_READ,
             Permission.AUTONOMY_READ,
             Permission.PRIVACY_EXPORT,
+            Permission.SHADOW_READ,
+            Permission.SHADOW_WRITE,
         }
     ),
     Role.ACCOUNTANT: frozenset(

@@ -101,6 +101,15 @@ EXPECTED_ROUTES = {
     ("POST", "/privacy/exports/apply/{approval_id}"),
     ("POST", "/privacy/customers/{customer_id}/erase"),
     ("POST", "/privacy/erasures/apply/{approval_id}"),
+    ("POST", "/shadow/intakes"),
+    ("GET", "/shadow/intakes"),
+    ("POST", "/shadow/intakes/{intake_id}/feedback"),
+    ("GET", "/shadow/feedback"),
+    ("POST", "/shadow/reports"),
+    ("GET", "/shadow/reports"),
+    ("GET", "/shadow/reports/{report_id}"),
+    ("GET", "/shadow/go-no-go"),
+    ("POST", "/shadow/go-no-go"),
 }
 
 
@@ -425,6 +434,15 @@ def test_inquiry_write_denies_roles_without_crm_write(
         ("POST", "/privacy/exports/apply/00000000-0000-0000-0000-0000000000aa"),
         ("POST", "/privacy/customers/00000000-0000-0000-0000-0000000000aa/erase"),
         ("POST", "/privacy/erasures/apply/00000000-0000-0000-0000-0000000000aa"),
+        ("POST", "/shadow/intakes"),
+        ("GET", "/shadow/intakes"),
+        ("POST", "/shadow/intakes/00000000-0000-0000-0000-0000000000aa/feedback"),
+        ("GET", "/shadow/feedback"),
+        ("POST", "/shadow/reports"),
+        ("GET", "/shadow/reports"),
+        ("GET", "/shadow/reports/00000000-0000-0000-0000-0000000000aa"),
+        ("GET", "/shadow/go-no-go"),
+        ("POST", "/shadow/go-no-go"),
     ],
 )
 def test_protected_routes_reject_anonymous_callers(
@@ -662,3 +680,129 @@ def test_privacy_erasure_allows_owner(auth_client: TestClient, make_user, login)
     # The permission check passed; the synthetic customer does not exist.
     assert response.status_code == 404
     assert response.json() == {"error": "privacy_not_found"}
+
+
+# --------------------------------------------------------------------------
+# Shadow run (task 039)
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("role", ["owner", "admin", "agent"])
+def test_shadow_read_allows_operators_and_requires_shadow_mode(
+    auth_client: TestClient, make_user, login, role: str
+) -> None:
+    token = login_as(login, auth_client, make_user, role)
+
+    for path in (
+        "/shadow/intakes",
+        "/shadow/feedback",
+        "/shadow/reports",
+        "/shadow/reports/00000000-0000-0000-0000-0000000000aa",
+        "/shadow/go-no-go",
+    ):
+        response = auth_client.get(path, headers=bearer(token))
+        assert response.status_code == 409, path
+        assert response.json() == {"error": "shadow_mode_required"}
+
+
+def test_shadow_read_denies_accountant(
+    auth_client: TestClient, make_user, login, audit_rows
+) -> None:
+    token = login_as(login, auth_client, make_user, "accountant")
+
+    response = auth_client.get("/shadow/intakes", headers=bearer(token))
+
+    assert response.status_code == 403
+    assert audit_rows("auth.permission_denied")
+
+
+@pytest.mark.parametrize("role", ["owner", "agent"])
+def test_shadow_write_allows_owner_and_agent_and_requires_shadow_mode(
+    auth_client: TestClient, make_user, login, role: str
+) -> None:
+    token = login_as(login, auth_client, make_user, role)
+
+    intake = auth_client.post(
+        "/shadow/intakes",
+        json={
+            "channel": "email",
+            "external_id": "synthetic-shadow-1",
+            "body": "Synthetic inquiry body",
+            "occurred_at": "2026-11-02T09:00:00Z",
+        },
+        headers=bearer(token),
+    )
+    assert intake.status_code == 409
+    assert intake.json() == {"error": "shadow_mode_required"}
+
+    feedback = auth_client.post(
+        "/shadow/intakes/00000000-0000-0000-0000-0000000000aa/feedback",
+        json={
+            "accuracy": "accurate",
+            "actual_action": "Synthetic action",
+            "staff_minutes": 10,
+        },
+        headers=bearer(token),
+    )
+    assert feedback.status_code == 409
+    assert feedback.json() == {"error": "shadow_mode_required"}
+
+    report = auth_client.post(
+        "/shadow/reports",
+        json={"week_start": "2026-11-02"},
+        headers=bearer(token),
+    )
+    assert report.status_code == 409
+    assert report.json() == {"error": "shadow_mode_required"}
+
+
+@pytest.mark.parametrize("role", ["admin", "accountant"])
+def test_shadow_write_denies_roles_without_write(
+    auth_client: TestClient, make_user, login, audit_rows, role: str
+) -> None:
+    token = login_as(login, auth_client, make_user, role)
+
+    response = auth_client.post(
+        "/shadow/intakes",
+        json={
+            "channel": "email",
+            "external_id": "synthetic-shadow-1",
+            "body": "Synthetic inquiry body",
+            "occurred_at": "2026-11-02T09:00:00Z",
+        },
+        headers=bearer(token),
+    )
+
+    assert response.status_code == 403
+    assert audit_rows("auth.permission_denied")
+
+
+def test_shadow_signoff_allows_owner_and_requires_shadow_mode(
+    auth_client: TestClient, make_user, login
+) -> None:
+    token = login_as(login, auth_client, make_user, "owner")
+
+    response = auth_client.post(
+        "/shadow/go-no-go",
+        json={"decision": "no_go", "notes": "Synthetic owner decision"},
+        headers=bearer(token),
+    )
+
+    assert response.status_code == 409
+    assert response.json() == {"error": "shadow_mode_required"}
+
+
+@pytest.mark.parametrize("role", ["admin", "agent", "accountant"])
+def test_shadow_signoff_denies_every_role_but_owner(
+    auth_client: TestClient, make_user, login, audit_rows, role: str
+) -> None:
+    token = login_as(login, auth_client, make_user, role)
+
+    response = auth_client.post(
+        "/shadow/go-no-go",
+        json={"decision": "no_go"},
+        headers=bearer(token),
+    )
+
+    assert response.status_code == 403
+    assert audit_rows("auth.permission_denied")

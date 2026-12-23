@@ -60,6 +60,10 @@ BUSINESS_TABLES = {
     "quotes",
     "requirements",
     "sessions",
+    "shadow_feedback",
+    "shadow_go_no_go",
+    "shadow_intakes",
+    "shadow_weekly_reports",
     "supplier_searches",
     "suppliers",
     "suppression_list",
@@ -465,6 +469,9 @@ def test_required_indexes_and_unique_constraints_exist(schema_engine) -> None:
             "ix_quote_events_tenant_created",
         },
         "quote_price_overrides": {"ix_quote_price_overrides_tenant_source"},
+        "shadow_intakes": {"ix_shadow_intakes_tenant_occurred"},
+        "shadow_feedback": {"ix_shadow_feedback_tenant_recorded"},
+        "shadow_go_no_go": {"ix_shadow_go_no_go_tenant_signed"},
     }
     for table, names in expected_indexes.items():
         actual = {index["name"] for index in inspector.get_indexes(table)}
@@ -489,6 +496,13 @@ def test_required_indexes_and_unique_constraints_exist(schema_engine) -> None:
         "quote_events": {("quote_id", "position")},
         "quote_price_overrides": {("tenant_id", "authorised_calculation_id")},
         "privacy_erasures": {("approval_id",), ("tenant_id", "customer_id")},
+        "shadow_intakes": {
+            ("tenant_id", "channel", "external_id"),
+            ("tenant_id", "message_id"),
+            ("tenant_id", "inquiry_id"),
+        },
+        "shadow_feedback": {("tenant_id", "intake_id")},
+        "shadow_weekly_reports": {("tenant_id", "period_start")},
     }
     for table, expected in expected_unique.items():
         actual = {tuple(c["column_names"]) for c in inspector.get_unique_constraints(table)}

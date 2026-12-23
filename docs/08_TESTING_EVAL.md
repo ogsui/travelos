@@ -918,6 +918,12 @@ Supplier timeout/5xx/slow; price changes mid-flow; duplicate webhooks; Redis res
 ## Shadow mode (task 039)
 30 days or >= 100 real inquiries (whichever is longer): real inquiries are copied in by staff or via read-only channel; the system produces parsed requirements, quotes and drafts; **nothing is sent**. Staff record what they actually did. Weekly review report: accuracy, price difference, time saved, near-misses, what staff changed and why. Owner signs a go/no-go.
 
+- `tests/unit/test_shadow_run.py` pins the pure deterministic weekly report (half-open UTC weeks, accuracy coverage/price/time/near-miss aggregations) and checklist gates.
+- `tests/integration/test_shadow_run_integration.py` covers the `MODE=shadow` gate, idempotent intake, strict feedback/report/sign-off validation, encrypted columns and metadata-only audit rows, append-only sign-off in ORM and PostgreSQL, API role rules, and the socket-level **network-deny** proof that nothing leaves the system in shadow mode.
+- `tests/integration/test_route_access.py` registers all nine `/shadow` routes; `tests/integration/test_schema.py` covers the four tables and constraints.
+- Dashboard `/shadow` has Vitest component/loader tests, axe checks on fail-closed and populated screens, route protection, and an `e2e:flows` journey (agent copies an intake, records feedback, generates a report with zero outbound events; owner signs no-go).
+- The real shadow run itself remains an owner-driven human gate: staff must spend the time to copy in real inquiries and record what they did, and the owner signs the go/no-go from the weekly report.
+
 ## Pilot (task 040)
 Live mode with all actions at A1; real customers, limited scope (e.g. domestic flights + hotels, a few staff, one channel). Daily review for 2 weeks. Expand scope only after gates hold. Rollback = flip kill switches + revert to manual process (documented, rehearsed).
 

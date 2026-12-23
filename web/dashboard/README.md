@@ -4,9 +4,10 @@ Next.js (App Router, TypeScript strict) staff dashboard. Task 017 provides the
 shell, sign-in, approval queue/review, inbox with edit-in-place, the owner
 kill-switch panel at `/controls`, axe checks and the full
 approve/edit/reject/escalate browser suite. Later slices add the read-only
-`/ads` view of campaigns and offline conversions (031b) and the `/analytics`
+`/ads` view of campaigns and offline conversions (031b), the `/analytics`
 overview (033), where margin figures are removed by the API for non-finance
-roles. All data comes from the server-side API client; the browser only holds an
+roles, and `/shadow` (039), the `MODE=shadow`-only 30-day shadow run. All data
+comes from the server-side API client; the browser only holds an
 httpOnly session cookie.
 
 ## Local commands
@@ -52,3 +53,4 @@ better than showing stale approvals.
 - No secrets in client bundles or client components.
 - No real customer data in development. Use `MODE=test` and synthetic data.
 - `/ads` is read-only: campaigns need A1 approval and budget increases stay owner-only; no browser control calls an ad platform.
+- `/shadow` works only when the API runs with `MODE=shadow`; it shows an explicit fail-closed state for `403`, `shadow_mode_required` or an API outage rather than an empty run. Owner/admin/agent can copy inquiries, record staff feedback and generate weekly reports; only the owner can sign the append-only go/no-go decision, and `go` is disabled until every checklist gate passes. No browser control sends anything to a customer or supplier.

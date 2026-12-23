@@ -296,3 +296,6 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Dependency-vulnerability scanning with a live advisory database (e.g. `pip-audit`, Dependabot or equivalent) is not wired because it needs a new dependency/licence decision; CI currently runs the secret/PII scanner and `pip check`.
 - Real hosting hardening (WAF/DDoS, TLS termination, network segmentation) and production on-call/paging credentials remain owner-supplied.
 - Rate-limit defaults (`RATE_LIMIT_*`) are abuse ceilings, not business policy; production values should be reviewed against expected traffic.
+- The 30-day shadow run is tooling only: staff time to copy in real inquiries (forwarding or an authorized read-only mirror) and log what they actually did is owner-supplied. Weekly reports are generated from recorded data on demand; no Celery beat or automatic report delivery is wired.
+- The owner must sign the go/no-go from the checklist and weekly reports before live mode; no autonomy level changes when a go decision is signed.
+- `TODO(owner):` confirm that the forwarded/mirror intake methods and the checklist floors (at least 30 days and at least 100 real intakes) match the intended pilot window before the real run starts.

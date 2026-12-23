@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { ApiError } from "@/lib/api";
@@ -11,6 +12,19 @@ import { submitDecision } from "@/lib/review";
 import type { SaveState } from "@/lib/save";
 import type { FlagState } from "@/lib/save";
 import { clearSession, getSessionToken, login, logout, storeSession } from "@/lib/session";
+import {
+  createShadowIntake,
+  generateShadowReport,
+  saveShadowFeedback,
+  signShadowGoNoGo,
+} from "@/lib/shadow";
+import {
+  SHADOW_ACCURACY,
+  SHADOW_CHANNELS,
+  type BoundShadowAction,
+  type ShadowAction,
+  type ShadowActionState,
+} from "@/lib/shadow-state";
 
 const GENERIC_ERROR = "Something went wrong. Try again.";
 const UNAVAILABLE_ERROR = "The API is unavailable. Try again shortly.";
@@ -187,6 +201,235 @@ export async function setFlagAction(
   }
   redirect(`/controls?saved=${encodeURIComponent(key)}`);
 }
+
+function shadowFailure(error: unknown): ShadowActionState {
+  if (!(error instanceof ApiError)) {
+    return { status: "error", message: GENERIC_ERROR };
+  }
+  const messages: Record<string, string> = {
+    shadow_mode_required: "Shadow-run tools work only when the API runs in shadow mode.",
+    shadow_validation_failed: "Check the form: some values are missing or invalid.",
+    shadow_not_found: "That shadow-run record no longer exists.",
+    shadow_checklist_incomplete:
+      "The go/no-go checklist is not ready, so a go decision cannot be signed yet.",
+    shadow_conflict: "This message already exists outside the shadow run.",
+    shadow_permission_denied: "Your role cannot perform this shadow-run action.",
+    permission_denied: "Your role cannot perform this shadow-run action.",
+    api_unavailable: UNAVAILABLE_ERROR,
+    api_not_configured: UNAVAILABLE_ERROR,
+  };
+  const known = Object.hasOwn(messages, error.code) ? messages[error.code] : undefined;
+  return {
+    status: "error",
+    message: known ?? `The API refused the shadow-run action (${error.code}).`,
+  };
+}
+
+function optionalText(formData: FormData, name: string, maxLength: number): string | null {
+  const value = field(formData, name, maxLength);
+  return value ? value : null;
+}
+
+function optionalNonNegativeInt(
+  formData: FormData,
+  name: string,
+): { ok: true; value: number | null } | { ok: false } {
+  const raw = field(formData, name, 20);
+  if (!raw) {
+    return { ok: true, value: null };
+  }
+  if (!/^\d+$/.test(raw)) {
+    return { ok: false };
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value)) {
+    return { ok: false };
+  }
+  return { ok: true, value };
+}
+
+function utcIso(value: string): string | null {
+  if (!value) {
+    return null;
+  }
+  let candidate = value;
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(candidate)) {
+    candidate = `${candidate}:00Z`;
+  } else if (!candidate.endsWith("Z") && !/[+-]\d{2}:\d{2}$/.test(candidate)) {
+    candidate = `${candidate}Z`;
+  }
+  const parsed = new Date(candidate);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
+
+export async function createShadowIntakeAction(
+  _previous: ShadowActionState,
+  formData: FormData,
+): Promise<ShadowActionState> {
+  const channel = field(formData, "channel", 30);
+  const intakeMethod = field(formData, "intake_method", 20);
+  const externalId = field(formData, "external_id", 255);
+  const body = field(formData, "body", 100_000, false);
+  const occurredAt = utcIso(field(formData, "occurred_at", 40));
+
+  if (!SHADOW_CHANNELS.includes(channel as (typeof SHADOW_CHANNELS)[number])) {
+    return { status: "error", message: "Choose a supported channel." };
+  }
+  if (intakeMethod !== "forwarded" && intakeMethod !== "mirror") {
+    return { status: "error", message: "Choose forwarded or mirror." };
+  }
+  if (!externalId) {
+    return { status: "error", message: "Enter the external message ID." };
+  }
+  if (!body.trim()) {
+    return { status: "error", message: "Paste the inquiry text before copying it in." };
+  }
+  if (!occurredAt) {
+    return { status: "error", message: "Enter when the inquiry occurred (UTC)." };
+  }
+
+  const token = await getSessionToken();
+  if (!token) {
+    redirect("/login");
+  }
+  let duplicate = false;
+  try {
+    const created = await createShadowIntake(token, {
+      channel,
+      external_id: externalId,
+      body,
+      occurred_at: occurredAt,
+      intake_method: intakeMethod,
+    });
+    duplicate = created.duplicate;
+  } catch (error) {
+    return shadowFailure(error);
+  }
+  revalidatePath("/shadow");
+  redirect(`/shadow?notice=${duplicate ? "duplicate" : "intake"}`);
+}
+
+export const saveShadowFeedbackAction: BoundShadowAction = async (
+  intakeId,
+  _previous,
+  formData,
+) => {
+  const accuracy = field(formData, "accuracy", 30);
+  const actualAction = field(formData, "actual_action", 4_000, false);
+  const changedWhat = optionalText(formData, "changed_what", 2_000);
+  const changeReason = optionalText(formData, "change_reason", 2_000);
+  const nearMiss = formData.get("near_miss") === "on";
+  const nearMissDetail = optionalText(formData, "near_miss_detail", 2_000);
+  const staffMinutes = optionalNonNegativeInt(formData, "staff_minutes");
+  const systemSeconds = optionalNonNegativeInt(formData, "system_seconds");
+  const staffTotal = optionalNonNegativeInt(formData, "staff_total_paise");
+  const systemTotal = optionalNonNegativeInt(formData, "system_total_paise");
+  const currencyRaw = field(formData, "currency", 3).toUpperCase();
+
+  if (!SHADOW_ACCURACY.includes(accuracy as (typeof SHADOW_ACCURACY)[number])) {
+    return { status: "error", message: "Choose an accuracy value." };
+  }
+  if (!actualAction.trim()) {
+    return { status: "error", message: "Describe what staff actually did." };
+  }
+  if ((changedWhat === null) !== (changeReason === null)) {
+    return {
+      status: "error",
+      message: "Changed what and change reason must be entered together.",
+    };
+  }
+  if (nearMiss && !nearMissDetail) {
+    return { status: "error", message: "Describe the near miss." };
+  }
+  if (!staffMinutes.ok || staffMinutes.value === null) {
+    return { status: "error", message: "Staff minutes must be a whole number of 0 or more." };
+  }
+  if (!systemSeconds.ok) {
+    return { status: "error", message: "System seconds must be a whole number of 0 or more." };
+  }
+  if (!staffTotal.ok || !systemTotal.ok) {
+    return { status: "error", message: "Price totals must be whole paise of 0 or more." };
+  }
+  const totalsProvided = [
+    staffTotal.value,
+    systemTotal.value,
+    currencyRaw || null,
+  ].filter((value) => value !== null).length;
+  if (totalsProvided !== 0 && totalsProvided !== 3) {
+    return {
+      status: "error",
+      message: "Enter both paise totals and a three-letter currency together.",
+    };
+  }
+  if (totalsProvided === 3 && !/^[A-Z]{3}$/.test(currencyRaw)) {
+    return { status: "error", message: "Currency must be a three-letter code such as INR." };
+  }
+
+  const token = await getSessionToken();
+  if (!token) {
+    redirect("/login");
+  }
+  try {
+    await saveShadowFeedback(token, intakeId, {
+      accuracy,
+      actual_action: actualAction,
+      changed_what: changedWhat,
+      change_reason: changeReason,
+      near_miss: nearMiss,
+      near_miss_detail: nearMiss ? nearMissDetail : null,
+      staff_minutes: staffMinutes.value,
+      system_seconds: systemSeconds.value,
+      staff_total_paise: staffTotal.value,
+      system_total_paise: systemTotal.value,
+      currency: totalsProvided === 3 ? currencyRaw : null,
+    });
+  } catch (error) {
+    return shadowFailure(error);
+  }
+  revalidatePath("/shadow");
+  redirect("/shadow?notice=feedback");
+};
+
+export const generateShadowReportAction: ShadowAction = async (_previous, formData) => {
+  const weekStart = field(formData, "week_start", 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) {
+    return { status: "error", message: "Choose the Monday that starts the week." };
+  }
+
+  const token = await getSessionToken();
+  if (!token) {
+    redirect("/login");
+  }
+  let regenerated = false;
+  try {
+    const result = await generateShadowReport(token, weekStart);
+    regenerated = result.regenerated;
+  } catch (error) {
+    return shadowFailure(error);
+  }
+  revalidatePath("/shadow");
+  redirect(`/shadow?notice=${regenerated ? "report_regenerated" : "report"}`);
+};
+
+export const signShadowGoNoGoAction: ShadowAction = async (_previous, formData) => {
+  const decision = field(formData, "decision", 10);
+  const notes = optionalText(formData, "notes", 4_000);
+  if (decision !== "go" && decision !== "no_go") {
+    return { status: "error", message: "Choose go or no-go." };
+  }
+
+  const token = await getSessionToken();
+  if (!token) {
+    redirect("/login");
+  }
+  try {
+    await signShadowGoNoGo(token, decision, notes);
+  } catch (error) {
+    return shadowFailure(error);
+  }
+  revalidatePath("/shadow");
+  redirect(`/shadow?notice=${decision}`);
+};
 
 export async function logoutAction(): Promise<void> {
   const token = await getSessionToken();

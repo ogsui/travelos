@@ -81,6 +81,7 @@ The task 018 replay tool takes a synthetic inquiry through parsing, supplier sim
 - [ ] Supply Search Console access, Meta app review/GBP access and Google Ads/Meta Ads developer tokens plus absolute billing caps.
 - [ ] Confirm absolute spend caps, anomaly thresholds, referral/reward policy and SEO publish cadence; none are defaulted in code.
 - [ ] Confirm retention periods per category (`RETENTION_MESSAGE_DAYS`, `RETENTION_TRAVELLER_DAYS`, `RETENTION_ANALYTICS_DAYS`), the erasure/anonymisation policy and counsel/CA review items in `docs/07_SECURITY_COMPLIANCE.md`; the retention job stays fail-closed until supplied.
+- [ ] Run the 30-day shadow run in `MODE=shadow`: staff copy in real inquiries and record what they did, review weekly reports at `/shadow`, and the owner signs the go/no-go checklist before live mode.
 
 ## Where I used human approval
 See `docs/05_APPROVAL_MATRIX.md`. Always human: moving money, booking/ticketing confirmation, cancellations/refunds, below-floor prices, new campaign audiences, ad budget increases, testimonials, tax filing, data deletion. Most everything else starts as "AI drafts, human approves" and earns autonomy from measured results.
@@ -95,10 +96,10 @@ docs/    00 vision · 01 requirements · 02 architecture · 03 database · 04 in
          THREAT_MODEL · runbooks/ (ops rehearsal + incident procedures)
 tasks/   INDEX + 40 task files
 src/travelos/<module>/   domain + services + adapters + api; integrations are mocks until owner access
-web/dashboard/   staff app (approvals, inbox, controls, ads)
+web/dashboard/   staff app (approvals, inbox, controls, ads, analytics, shadow run)
 web/site/        public site (placeholder copy, inquiry form, consent, SEO content)
 data/            synthetic fixtures and eval gold sets only
-migrations/      Alembic revisions (currently through 0048)
+migrations/      Alembic revisions (currently through 0049)
 config/          business_rules.example.yaml
 prompts/         versioned prompt files with schemas
 ```

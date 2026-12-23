@@ -5,7 +5,7 @@
 - Money: `<name>_paise BIGINT` + `currency CHAR(3)`. No float/numeric money columns (a test scans the models).
 - Enums stored as text with CHECK constraints. JSONB for raw provider payloads, immutable snapshots and versioned policy payloads (pricing rules, tax rows, calculation inputs/outputs).
 - (enc) = field-level encrypted. PII never appears in logs or LLM prompts unredacted.
-- Append-only tables (`audit_log`, `llm_calls`, `price_snapshots`, `competitor_snapshots`, `pricing_rule_sets`, `tax_rule_tables`, `fx_rates`, `price_calculations`) have UPDATE/DELETE revoked or trigger-blocked. `requirements` is append-only at the ORM layer (see task 010c notes) until a DB trigger can coexist with the tenant-purge path. `outbox_events` is deliberately mutable: `status`, `attempts` and `available_at` move through the delivery state machine.
+- Append-only tables (`audit_log`, `llm_calls`, `price_snapshots`, `competitor_snapshots`, `pricing_rule_sets`, `tax_rule_tables`, `fx_rates`, `price_calculations`, `shadow_go_no_go`) have UPDATE/DELETE revoked or trigger-blocked. `requirements` is append-only at the ORM layer (see task 010c notes) until a DB trigger can coexist with the tenant-purge path. `outbox_events` is deliberately mutable: `status`, `attempts` and `available_at` move through the delivery state machine.
 - Every external write carries an `idempotency_key` (unique).
 
 ## Identity & platform
@@ -241,6 +241,15 @@ Migration `0037` adds `social_accounts` (platform, account_ref, token_ref, token
 
 ## Social metrics and triage (task 028b)
 Migration `0038` adds `social_metric_samples` (account, optional scheduled post, metric, non-negative integer value, captured_at, source, idempotency key unique per tenant/account), `social_inbox_items` (account, external_ref unique per tenant/account, kind comment/direct_message, encrypted body, received_at, status, deterministic category) and `social_replies` (inbox item, account, encrypted body, status, approval). Metric counts are integers, not money. Comment/DM text is untrusted customer data, encrypted at rest; triage is a deterministic keyword scan that classifies thanks/FAQ/complaint/other, and complaints create a high-priority `human_tasks` row instead of a drafted reply. Replies are drafts behind `social.reply` (A1→A2); nothing is sent.
+
+## Shadow run (task 039)
+Migration `0049` adds four tables used only when `MODE=shadow`:
+- `shadow_intakes` (channel, external_id, external_thread_id, `intake_method` `forwarded|mirror`, aware `occurred_at`, `message_id`, `inquiry_id`, `received_by`) — the message body lives only in the encrypted `messages` row; unique per `(tenant_id, channel, external_id)` so a replayed copy returns the existing row with `duplicate=True`.
+- `shadow_feedback` (one row per `intake_id`, unique per tenant/intake: `accuracy` enum, `actual_action(enc)`, `changed_what(enc)`, `change_reason(enc)`, `near_miss`, `near_miss_detail(enc)`, `staff_minutes`, `system_seconds`, `staff_total_paise` + `system_total_paise` + `currency`, `staff_user_id`, `recorded_at`).
+- `shadow_weekly_reports` (Monday `period_start`, exclusive `period_end`, encrypted markdown `content`, aggregate-only JSONB `summary`, `generated_by/at`) — unique per `(tenant_id, period_start)`; regenerating a week replaces that row.
+- `shadow_go_no_go` (append-only in ORM listeners and `shadow_go_no_go_block_mutation`/`shadow_go_no_go_block_truncate` triggers using `travelos_block_append_only()`: `decision` `go|no_go`, JSONB `checklist` snapshot, `notes(enc)`, `signed_by/at`).
+
+All six new encrypted columns are discovered by `python -m travelos.security.encryption_check`; audit rows for these workflows contain IDs, counts, flags and timestamps only, never inquiry bodies or feedback free text.
 
 ## Privacy erasure journal (task 038)
 Migration `0048` adds `privacy_erasures`, one row per applied erasure: `approval_id` (unique, FK to `approval_requests` with `ON DELETE RESTRICT`), `customer_id` (unique per tenant, FK with `ON DELETE RESTRICT`), `snapshot_digest`, a JSONB `summary` with aggregate counts and the applying user/time. The row is an append-only journal: it holds no PII and ensures one approval cannot be applied twice and a second approval cannot erase an already-erased customer. No new customer tables are added; erasure anonymises existing CRM/contact/traveller/message/draft/handoff columns in place and retains invoices, ledger entries, bookings, approvals and audit rows as non-PII references.

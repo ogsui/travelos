@@ -137,14 +137,101 @@ const flags = [
   { key: "portal_automation", enabled: false, source: "default", scope: "global" },
 ];
 
-const snapshot = structuredClone({ approvals, tasks, drafts, messages });
+const shadowIntakes = [];
+const shadowFeedback = [];
+const shadowReports = [];
+const shadowGoNoGo = [];
+let shadowSequence = 1;
+
+function nextShadowId() {
+  shadowSequence += 1;
+  return `01970000-0000-7000-8000-${String(shadowSequence).padStart(12, "0")}`;
+}
+
+const snapshot = structuredClone({
+  approvals,
+  tasks,
+  drafts,
+  messages,
+  shadowIntakes,
+  shadowFeedback,
+  shadowReports,
+  shadowGoNoGo,
+});
 
 function resetState() {
   for (const [key, rows] of Object.entries(snapshot)) {
-    const target = { approvals, tasks, drafts, messages }[key];
+    const target = {
+      approvals,
+      tasks,
+      drafts,
+      messages,
+      shadowIntakes,
+      shadowFeedback,
+      shadowReports,
+      shadowGoNoGo,
+    }[key];
     target.length = 0;
     target.push(...structuredClone(rows));
   }
+  shadowSequence = 1;
+}
+
+function buildShadowChecklist() {
+  const earliest = shadowIntakes.reduce(
+    (min, item) => (!min || item.occurred_at < min ? item.occurred_at : min),
+    null,
+  );
+  const windowDays = earliest
+    ? Math.max(0, Math.floor((new Date(NOW).getTime() - new Date(earliest).getTime()) / 86_400_000))
+    : 0;
+  const hasReport = shadowReports.some((report) => report.summary.intake_count > 0);
+  const items = [
+    {
+      key: "window_days",
+      label: "Shadow window is at least 30 days",
+      passed: windowDays >= 30,
+      detail: `${windowDays} day(s) from earliest intake to now`,
+    },
+    {
+      key: "intakes",
+      label: "At least 100 real inquiries received",
+      passed: shadowIntakes.length >= 100,
+      detail: `${shadowIntakes.length} intake(s) recorded`,
+    },
+    {
+      key: "weekly_report",
+      label: "At least one weekly report generated with intake data",
+      passed: hasReport,
+      detail: hasReport
+        ? "found a weekly report with intake data"
+        : "no weekly report with intake data yet",
+    },
+    {
+      key: "feedback",
+      label: "At least one staff feedback record",
+      passed: shadowFeedback.length >= 1,
+      detail: `${shadowFeedback.length} feedback record(s) recorded`,
+    },
+    {
+      key: "no_outbound",
+      label: "No outbound audit events in the shadow window",
+      passed: true,
+      detail: "0 outbound audit event(s) in the shadow window",
+    },
+  ];
+  return {
+    ready: items.every((item) => item.passed),
+    items,
+    window_days: windowDays,
+    required_window_days: 30,
+    earliest_intake_at: earliest,
+    intake_count: shadowIntakes.length,
+    required_intakes: 100,
+    feedback_count: shadowFeedback.length,
+    outbound_event_count: 0,
+    checked_at: NOW,
+  };
 }
 
 function json(res, status, payload) {
@@ -398,6 +485,282 @@ async function route(req, res) {
     const body = await readBody(req);
     row.enabled = Boolean(body.enabled);
     row.source = "database";
+    return json(res, 200, row);
+  }
+
+  if (path === "/shadow/intakes" && method === "GET") {
+    return json(
+      res,
+      200,
+      [...shadowIntakes].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)),
+    );
+  }
+  if (path === "/shadow/intakes" && method === "POST") {
+    const body = await readBody(req);
+    const channels = [
+      "whatsapp",
+      "email",
+      "sms",
+      "phone",
+      "instagram",
+      "facebook",
+      "google_business",
+      "web_form",
+    ];
+    const methodValue = body.intake_method ?? "forwarded";
+    const occurredValid =
+      typeof body.occurred_at === "string" &&
+      /(?:Z|[+-]\d{2}:\d{2})$/.test(body.occurred_at) &&
+      !Number.isNaN(new Date(body.occurred_at).getTime());
+    if (
+      !channels.includes(body.channel) ||
+      !["forwarded", "mirror"].includes(methodValue) ||
+      typeof body.external_id !== "string" ||
+      !body.external_id.trim() ||
+      typeof body.body !== "string" ||
+      !body.body.trim() ||
+      !occurredValid
+    ) {
+      return json(res, 422, { error: "shadow_validation_failed" });
+    }
+    const externalId = body.external_id.trim();
+    const existing = shadowIntakes.find(
+      (item) => item.channel === body.channel && item.external_id === externalId,
+    );
+    if (existing) {
+      return json(res, 200, { ...existing, duplicate: true });
+    }
+    const row = {
+      id: nextShadowId(),
+      channel: body.channel,
+      external_id: externalId,
+      intake_method: methodValue,
+      occurred_at: new Date(body.occurred_at).toISOString(),
+      received_by: user.id,
+      message_id: nextShadowId(),
+      inquiry_id: nextShadowId(),
+      created_at: NOW,
+    };
+    shadowIntakes.push(row);
+    return json(res, 200, { ...row, duplicate: false });
+  }
+
+  const shadowFeedbackMatch = path.match(/^\/shadow\/intakes\/([^/]+)\/feedback$/);
+  if (shadowFeedbackMatch && method === "POST") {
+    const intake = shadowIntakes.find((item) => item.id === shadowFeedbackMatch[1]);
+    if (!intake) {
+      return json(res, 404, { error: "shadow_not_found" });
+    }
+    const body = await readBody(req);
+    const accuracy = [
+      "accurate",
+      "minor_edits",
+      "major_edits",
+      "incorrect",
+      "not_used",
+    ];
+    const staffMinutes = body.staff_minutes;
+    const validMinutes =
+      Number.isInteger(staffMinutes) && staffMinutes >= 0 && staffMinutes !== true;
+    const nearMiss = Boolean(body.near_miss);
+    const changedWhat =
+      typeof body.changed_what === "string" && body.changed_what.trim()
+        ? body.changed_what.trim()
+        : null;
+    const changeReason =
+      typeof body.change_reason === "string" && body.change_reason.trim()
+        ? body.change_reason.trim()
+        : null;
+    const nearMissDetail =
+      typeof body.near_miss_detail === "string" && body.near_miss_detail.trim()
+        ? body.near_miss_detail.trim()
+        : null;
+    const totalsProvided = [
+      body.staff_total_paise ?? null,
+      body.system_total_paise ?? null,
+      body.currency ?? null,
+    ].filter((value) => value !== null).length;
+    if (
+      !accuracy.includes(body.accuracy) ||
+      typeof body.actual_action !== "string" ||
+      !body.actual_action.trim() ||
+      !validMinutes ||
+      (changedWhat === null) !== (changeReason === null) ||
+      (nearMiss && !nearMissDetail) ||
+      (!nearMiss && nearMissDetail !== null) ||
+      (totalsProvided !== 0 && totalsProvided !== 3) ||
+      (totalsProvided === 3 && !/^[A-Z]{3}$/.test(body.currency))
+    ) {
+      return json(res, 422, { error: "shadow_validation_failed" });
+    }
+    const existingIndex = shadowFeedback.findIndex(
+      (item) => item.intake_id === intake.id,
+    );
+    const fields = {
+      intake_id: intake.id,
+      accuracy: body.accuracy,
+      actual_action: body.actual_action.trim(),
+      changed_what: changedWhat,
+      change_reason: changeReason,
+      near_miss: nearMiss,
+      near_miss_detail: nearMiss ? nearMissDetail : null,
+      staff_minutes: staffMinutes,
+      system_seconds: Number.isInteger(body.system_seconds) ? body.system_seconds : null,
+      staff_total_paise: totalsProvided === 3 ? body.staff_total_paise : null,
+      system_total_paise: totalsProvided === 3 ? body.system_total_paise : null,
+      currency: totalsProvided === 3 ? body.currency : null,
+      staff_user_id: user.id,
+      recorded_at: NOW,
+    };
+    if (existingIndex >= 0) {
+      shadowFeedback[existingIndex] = { ...shadowFeedback[existingIndex], ...fields };
+      return json(res, 200, shadowFeedback[existingIndex]);
+    }
+    const row = { id: nextShadowId(), ...fields };
+    shadowFeedback.push(row);
+    return json(res, 200, row);
+  }
+
+  if (path === "/shadow/feedback" && method === "GET") {
+    return json(res, 200, [...shadowFeedback].reverse());
+  }
+
+  if (path === "/shadow/reports" && method === "GET") {
+    return json(
+      res,
+      200,
+      [...shadowReports].sort((a, b) => b.period_start.localeCompare(a.period_start)),
+    );
+  }
+  if (path === "/shadow/reports" && method === "POST") {
+    const body = await readBody(req);
+    const weekStart = String(body.week_start ?? "");
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(weekStart);
+    const start = validDate ? new Date(`${weekStart}T00:00:00.000Z`) : new Date(NaN);
+    if (!validDate || Number.isNaN(start.getTime()) || start.getUTCDay() !== 1) {
+      return json(res, 422, { error: "shadow_validation_failed" });
+    }
+    const end = new Date(start.getTime() + 7 * 86_400_000);
+    const periodEnd = end.toISOString().slice(0, 10);
+    const inWeek = shadowIntakes.filter((item) => {
+      const at = new Date(item.occurred_at);
+      return at >= start && at < end;
+    });
+    const ids = new Set(inWeek.map((item) => item.id));
+    const feedbackRows = shadowFeedback.filter((item) => ids.has(item.intake_id));
+    const accuracyCounts = Object.fromEntries(
+      ["accurate", "minor_edits", "major_edits", "incorrect", "not_used"].map((value) => [
+        value,
+        feedbackRows.filter((item) => item.accuracy === value).length,
+      ]),
+    );
+    const accuracyBps = Object.fromEntries(
+      Object.entries(accuracyCounts).map(([key, value]) => [
+        key,
+        feedbackRows.length ? Math.floor((value * 10_000) / feedbackRows.length) : 0,
+      ]),
+    );
+    const measured = feedbackRows.filter((item) => item.system_seconds !== null);
+    const systemSecondsTotal = measured.length
+      ? measured.reduce((sum, item) => sum + item.system_seconds, 0)
+      : null;
+    const summary = {
+      week_start: weekStart,
+      week_end: periodEnd,
+      generated_at: NOW,
+      intake_count: inWeek.length,
+      feedback_count: feedbackRows.length,
+      feedback_coverage_bps: inWeek.length
+        ? Math.floor((feedbackRows.length * 10_000) / inWeek.length)
+        : 0,
+      missing_feedback_count: inWeek.length - feedbackRows.length,
+      accuracy_counts: accuracyCounts,
+      accuracy_bps: accuracyBps,
+      price_stats: [],
+      staff_minutes_total: feedbackRows.reduce((sum, item) => sum + item.staff_minutes, 0),
+      measured_time_count: measured.length,
+      system_seconds_total: systemSecondsTotal,
+      time_saved_seconds_total: measured.length
+        ? measured.reduce(
+            (sum, item) => sum + item.staff_minutes * 60 - item.system_seconds,
+            0,
+          )
+        : null,
+      near_miss_count: feedbackRows.filter((item) => item.near_miss).length,
+      changed_count: feedbackRows.filter((item) => item.changed_what !== null).length,
+      outbound_event_count: 0,
+      outbound_event_counts: {},
+    };
+    const content = [
+      `# Shadow run weekly review: ${weekStart} to ${periodEnd}`,
+      "",
+      `- Intakes: ${summary.intake_count}`,
+      `- Staff feedback recorded: ${summary.feedback_count}`,
+      `- Outbound audit events: ${summary.outbound_event_count}`,
+      "",
+    ].join("\n");
+    const existingIndex = shadowReports.findIndex(
+      (item) => item.period_start === weekStart,
+    );
+    if (existingIndex >= 0) {
+      const report = {
+        ...shadowReports[existingIndex],
+        period_end: periodEnd,
+        content,
+        summary,
+        generated_by: user.id,
+        generated_at: NOW,
+      };
+      shadowReports[existingIndex] = report;
+      return json(res, 200, { report, regenerated: true });
+    }
+    const report = {
+      id: nextShadowId(),
+      period_start: weekStart,
+      period_end: periodEnd,
+      content,
+      summary,
+      generated_by: user.id,
+      generated_at: NOW,
+    };
+    shadowReports.push(report);
+    return json(res, 200, { report, regenerated: false });
+  }
+  const shadowReportMatch = path.match(/^\/shadow\/reports\/([^/]+)$/);
+  if (shadowReportMatch && method === "GET") {
+    const row = shadowReports.find((item) => item.id === shadowReportMatch[1]);
+    return row
+      ? json(res, 200, row)
+      : json(res, 404, { error: "shadow_not_found" });
+  }
+
+  if (path === "/shadow/go-no-go" && method === "GET") {
+    return json(res, 200, {
+      checklist: buildShadowChecklist(),
+      history: [...shadowGoNoGo],
+    });
+  }
+  if (path === "/shadow/go-no-go" && method === "POST") {
+    if (user.role !== "owner") {
+      return json(res, 403, { error: "permission_denied" });
+    }
+    const body = await readBody(req);
+    if (!["go", "no_go"].includes(body.decision)) {
+      return json(res, 422, { error: "shadow_validation_failed" });
+    }
+    const checklist = buildShadowChecklist();
+    if (body.decision === "go" && !checklist.ready) {
+      return json(res, 409, { error: "shadow_checklist_incomplete" });
+    }
+    const row = {
+      id: nextShadowId(),
+      decision: body.decision,
+      checklist,
+      notes: typeof body.notes === "string" && body.notes.trim() ? body.notes.trim() : null,
+      signed_by: user.id,
+      signed_at: NOW,
+    };
+    shadowGoNoGo.unshift(row);
     return json(res, 200, row);
   }
 
