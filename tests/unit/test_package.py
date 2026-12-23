@@ -20,7 +20,8 @@ def test_package_metadata_is_distributable() -> None:
     project = pyproject["project"]
     assert project["name"] == "travelos"
     assert project["version"] == __version__
-    assert "License :: OSI Approved :: MIT License" in project["classifiers"]
+    assert project["license"] == "MIT"
+    assert "LICENSE" in project["license-files"]
     assert "Programming Language :: Python :: 3.12" in project["classifiers"]
     assert "Framework :: FastAPI" in project["classifiers"]
     assert project["urls"]["Homepage"].startswith("https://")

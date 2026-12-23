@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/ogsui/travelos/security/advisories/new
+    about: Report vulnerabilities privately; do not open a public issue.
+  - name: Contributing guide
+    url: https://github.com/ogsui/travelos/blob/main/CONTRIBUTING.md
+    about: Read the development setup and safety rules before opening a PR.

@@ -33,15 +33,11 @@ def test_license_is_mit_everywhere() -> None:
 
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     project = pyproject["project"]
-    declared = project.get("license")
-    assert declared is not None
-    if isinstance(declared, dict):
-        assert declared.get("text") == "MIT"
-    else:
-        assert declared == "MIT"
-    classifiers = project.get("classifiers", [])
-    if classifiers:
-        assert "License :: OSI Approved :: MIT License" in classifiers
+    assert project.get("license") == "MIT"
+    assert "LICENSE" in project.get("license-files", [])
+    assert not any(
+        classifier.startswith("License ::") for classifier in project.get("classifiers", [])
+    )
 
     for app in ("dashboard", "site"):
         package = json.loads((ROOT / "web" / app / "package.json").read_text(encoding="utf-8"))
