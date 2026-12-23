@@ -1,0 +1,35 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+### Added
+- Open-source hygiene: MIT metadata aligned across `LICENSE`, `pyproject.toml` and both web apps;
+  `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, GitHub issue/PR templates, Dependabot
+  configuration and automated hygiene checks (`tests/unit/test_oss_hygiene.py`).
+
+## [0.1.0] - 2026-12-23
+### Added
+- Tasks 001–040: foundation (settings/modes, audit, workflows, approvals, LLM gateway, synthetic
+  fixtures), CRM and consent, channels, inquiry parsing, supplier/competitor snapshots, deterministic
+  pricing, quotes/PDFs, payment recording, booking orchestration, billing/ledger, documents,
+  support, post-sales, outreach, marketing content, social publishing, public site, SEO, ads,
+  cross-channel lead capture, analytics, digests, manager sweeps, accounting exports, observability
+  and ops rehearsals, security/privacy hardening, 30-day shadow run tooling, and live pilot
+  readiness/monitoring guards.
+- Dashboard (`web/dashboard`) and public site (`web/site`) with accessibility and browser suites;
+  CI covering Python, both web apps, eval gates and secret/PII scanning.
+### Security
+- Upgraded dashboard Next.js 16.4.3 → 16.5.3 and resolved transitive npm advisories
+  (`npm audit`: 0 vulnerabilities); enabled `experimental.agentUpgrade: "security"`.
+- Added rate limiting, strict security headers, secret/PII scanning, encryption verification,
+  red-team suite, approval-gated DPDP export/erasure and fail-closed retention (task 038).
+### Notes
+- All provider integrations remain mocks or fail-closed ports until the owner supplies official
+  docs, authorized accounts and credentials. Development and tests use synthetic data in
+  `MODE=test`; real customer data and real sending/money movement require explicit owner sign-off.
+
+[Unreleased]: https://github.com/ogsui/travelos/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ogsui/travelos/releases/tag/v0.1.0

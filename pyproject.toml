@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "AI-assisted operating system for a travel agency"
 readme = "README.md"
 requires-python = ">=3.12"
-license = { text = "Proprietary" }
+license = { text = "MIT" }
 dependencies = [
     "fastapi>=0.115,<1",
     "uvicorn[standard]>=0.32,<1",

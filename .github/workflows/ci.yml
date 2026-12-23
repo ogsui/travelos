@@ -151,3 +151,8 @@ jobs:
 
       - name: Dependency consistency
         run: pip check
+
+      - name: Web dependency audit
+        run: |
+          npm --prefix web/dashboard audit --audit-level=high
+          npm --prefix web/site audit --audit-level=high

@@ -1,12 +1,15 @@
 # TravelOS — build pack for OpenCode
 
+[![CI](https://github.com/ogsui/travelos/actions/workflows/ci.yml/badge.svg)](https://github.com/ogsui/travelos/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](pyproject.toml)
+
 An AI-assisted operating system for a travel agency: lead capture, WhatsApp/email conversations, supplier + competitor price comparison, deterministic pricing, quotes, approvals, payments, booking, GST billing, travel documents, support, post-trip loyalty, outreach, social/SEO/ads, analytics. Built for real use; developed and tested on synthetic data; rolled out through shadow mode then a narrow pilot.
 
 The system is built one task at a time from `AGENTS.md`, `docs/` and `tasks/`. All development and testing use **synthetic data with `MODE=test`**; no production data, real message sends or money movement are enabled.
 
 ## Current status
-- **Tasks 001–038 delivered** — foundation, safety gates, workflow/approval engines, LLM gateway, CRM, channels, inquiry parsing, pricing, quotes, payments, booking, billing, documents, support, post-sales, outreach, marketing content, social publishing, the public site, SEO content, ads, cross-channel lead capture, analytics dashboards, traced weekly digests, manager sweeps, mock accounting exports, mock ops rehearsals and security/privacy hardening (rate limiting, strict security headers, secret/PII and encryption checks, red-team suite, approval-gated DPDP export/erasure, fail-closed retention and incident runbooks). Real workbook/format checks and real restore/rollback rehearsals remain owner-blocked.
-- **Tasks 039–040 planned** — shadow run and pilot live enablement.
+- **Tasks 001–040 delivered** — foundation, safety gates, workflow/approval engines, LLM gateway, CRM, channels, inquiry parsing, pricing, quotes, payments, booking, billing, documents, support, post-sales, outreach, marketing content, social publishing, the public site, SEO content, ads, cross-channel lead capture, analytics dashboards, traced weekly digests, manager sweeps, mock accounting exports, mock ops rehearsals, security/privacy hardening (rate limiting, strict security headers, secret/PII and encryption checks, red-team suite, approval-gated DPDP export/erasure, fail-closed retention and incident runbooks), the 30-day shadow run and live pilot readiness/monitoring. Real workbook/format checks, real restore/rollback rehearsals, go-live evidence and live enablement remain owner-gated.
 - Everything provider-dependent (WhatsApp/Meta, Google Business Profile, Search Console, payment gateway, supplier APIs, ad platforms) is a mock or a fail-closed port until the owner supplies official docs, authorized accounts and credentials. Nothing is published automatically: site/SEO/ad publishes stay behind A1 human approval. Retention periods are unset by default and the retention job fails closed with `NEEDS_CONFIG` until the owner supplies them.
 - CI runs Python lint/typecheck/tests + eval, dashboard checks, public-site checks (including Lighthouse) and the secret/PII scanner plus `pip check` on every push to `main`. See `git log` for per-task history and `tasks/INDEX.md` for the plan.
 
@@ -58,6 +61,13 @@ python -m venv .venv
 # Linux/macOS: source .venv/bin/activate, then pip install -e ".[dev]" and make check
 ```
 On Windows without GNU Make, run the underlying commands directly (`python -m pytest`, `ruff`, `mypy`) or install Make. `make up` still requires Docker Desktop.
+
+## Open source & community
+Licensed under [MIT](LICENSE). Contributions are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md),
+follow the [Code of Conduct](CODE_OF_CONDUCT.md), and see [CHANGELOG.md](CHANGELOG.md) for release
+history. Report security vulnerabilities privately as described in [SECURITY.md](SECURITY.md) —
+never in a public issue. Dependabot proposes weekly dependency updates; all changes still require
+review and green CI.
 
 ## Working on the next task
 1. Open a terminal in this folder and run `opencode`. `AGENTS.md` and `opencode.json` load automatically.

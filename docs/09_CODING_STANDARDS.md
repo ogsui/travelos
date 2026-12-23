@@ -33,6 +33,7 @@
 ## Git & process
 - Branch per task, one commit per task (`task-NNN: summary`), no force-push to main, small reviewable diffs.
 - PR/commit description includes decisions and unresolved questions. Docs updated in the same commit.
+- Open-source hygiene is enforced by `tests/unit/test_oss_hygiene.py`: MIT licence metadata stays consistent across `LICENSE`, `pyproject.toml` and both web apps; community files (`CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, GitHub templates, Dependabot) must exist; CI keeps least-privilege `contents: read`; `.env` stays ignored with a safe `.env.example`. Report vulnerabilities privately per `SECURITY.md`, never in public issues.
 - `docs/DECISIONS.md`: short ADRs for anything non-obvious (what, why, alternatives).
 
 ## Definition of done
