@@ -39,8 +39,9 @@ print(resource_path("prompts/inquiry_parser.md"))
 ```
 The wheel bundles prompts, JSON Schemas, synthetic/eval fixtures, example config and Alembic
 migrations. Owner files in your working directory (`config/business_rules.yaml`, `prompts/`, `data/`)
-override bundled defaults. See [docs/PACKAGING.md](docs/PACKAGING.md) for the CLI, PEP 561 typing,
-migrations and publishing details.
+override bundled defaults. A container image is published to GitHub Packages
+(`ghcr.io/ogsui/travelos:v0.1.0`). See [docs/PACKAGING.md](docs/PACKAGING.md) for the CLI, PEP 561
+typing, migrations and publishing details.
 
 ## Quickstart with Docker
 

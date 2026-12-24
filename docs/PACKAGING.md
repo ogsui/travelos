@@ -4,6 +4,14 @@ TravelOS is a typed, MIT-licensed Python 3.12 package with bundled prompts, sche
 fixtures, example configuration and Alembic migrations. It can be installed from a wheel or
 published to PyPI and used as a library or through the `travelos` CLI.
 
+## Container image (GitHub Packages)
+Each release publishes `ghcr.io/ogsui/travelos:<tag>` (and `:latest`) to GitHub Packages:
+```sh
+echo "<PAT with read:packages>" | docker login ghcr.io -u <user> --password-stdin
+docker pull ghcr.io/ogsui/travelos:v0.1.0
+```
+For local builds: `docker build -t travelos:local .`.
+
 ## Build and install
 ```sh
 python -m pip wheel . --no-deps -w dist
