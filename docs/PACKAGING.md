@@ -31,7 +31,8 @@ service; `MODE=test` + synthetic fixtures work without external accounts.
 | `travelos serve [--host ...] [--port ...]` | Run the FastAPI app with uvicorn (uses `MODE` from env) |
 | `travelos seed` | Generate deterministic synthetic fixtures and seed autonomy policies |
 | `travelos create-user --email ... --role ...` | Create a local login (test mode only) |
-| `travelos eval` | Print the synthetic eval gate table |
+| `travelos eval` | Print the synthetic eval gate table (`--reliability-report`, `--replay-report` measure Reliability/Speed) |
+| `travelos reliability-check [--check]` | Run or verify the synthetic failure-injection baseline |
 | `travelos routes` | List every documented OpenAPI route |
 | `travelos status` | Print mode, environment and enabled kill switches (no secrets) |
 | `travelos api-reference [--check]` | Generate or verify `docs/API_REFERENCE.md` from OpenAPI |

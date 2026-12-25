@@ -124,6 +124,10 @@ python -m travelos.security.scan
 npm --prefix web/dashboard run lint && npm --prefix web/dashboard run test && npm --prefix web/dashboard run build
 npm --prefix web/site run lint && npm --prefix web/site run test && npm --prefix web/site run build
 ```
+`travelos reliability-check --check` verifies the committed synthetic failure-injection baseline,
+and `travelos eval.runner --reliability-report ... --replay-report ...` turns the Reliability and
+Speed gates into measured gates (see `docs/08_TESTING_EVAL.md`).
+
 `make check` (lint + `mypy --strict` + full pytest), `make eval`, `make web-check`, `make web-e2e`,
 `make web-e2e-flows`, `make site-check`, `make site-e2e`, `make site-lighthouse`, `make security-scan`
 and `make encryption-check` are available on Unix; on Windows without GNU Make run the underlying

@@ -50,6 +50,18 @@ jobs:
       - name: API reference freshness
         run: travelos api-reference --check
 
+      - name: Failure injection baseline
+        run: travelos reliability-check --check
+
+      - name: Synthetic replay timing and measured eval gates
+        run: |
+          python -m pip install -e ".[pdf]"
+          sudo apt-get update -qq && sudo apt-get install -y -qq libpango-1.0-0 libpangocairo-1.0-0 libcairo2
+          python -m travelos.replay.cli --count 20 --output-dir "$RUNNER_TEMP/replay" --pdf-engine weasyprint
+          python -m travelos.eval.runner \
+            --reliability-report data/eval/results/reliability_v1.json \
+            --replay-report "$RUNNER_TEMP/replay/replay_report.json"
+
   web:
     name: dashboard
     runs-on: ubuntu-latest

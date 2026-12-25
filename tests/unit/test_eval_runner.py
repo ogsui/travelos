@@ -93,6 +93,58 @@ def test_collect_gates_measures_the_real_synthetic_gold_sets(tmp_path: Path) -> 
     assert any("security_red_team_run.json" in name for name in value.result_files)
 
 
+def test_collect_gates_measures_reliability_and_speed_when_reports_given(
+    tmp_path: Path,
+) -> None:
+    root = Path(__file__).resolve().parents[2]
+    reliability = tmp_path / "reliability.json"
+    reliability.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "passed": True,
+                "handled": 6,
+                "total": 6,
+                "cases": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    replay = tmp_path / "replay_report.json"
+    replay.write_text(
+        json.dumps({"case_count": 20, "ok_count": 20, "p95_seconds": 1.7}), encoding="utf-8"
+    )
+
+    value = collect_gates(
+        data_dir=root / "data" / "eval",
+        prompts_dir=root / "prompts",
+        results_dir=tmp_path,
+        now=NOW,
+        reliability_report=reliability,
+        replay_report=replay,
+    )
+    measured = {item.name: item for item in value.gates}
+    assert measured["Reliability"].passed is True
+    assert "6/6" in measured["Reliability"].measured
+    assert measured["Speed"].passed is True
+    assert "1.70" in measured["Speed"].measured
+    assert measured["Injection suite"].passed is True
+    assert "4/4" in measured["Injection suite"].measured
+
+    replay.write_text(
+        json.dumps({"case_count": 20, "ok_count": 20, "p95_seconds": 900.0}), encoding="utf-8"
+    )
+    slow = collect_gates(
+        data_dir=root / "data" / "eval",
+        prompts_dir=root / "prompts",
+        results_dir=tmp_path,
+        now=NOW,
+        reliability_report=reliability,
+        replay_report=replay,
+    )
+    assert {item.name: item for item in slow.gates}["Speed"].passed is False
+
+
 def test_main_fails_when_a_measured_gate_fails(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

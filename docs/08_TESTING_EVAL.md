@@ -915,6 +915,19 @@ Two Playwright configs keep the fail-closed checks separate from the data-filled
 ## Failure-injection tests
 Supplier timeout/5xx/slow; price changes mid-flow; duplicate webhooks; Redis restart; worker crash mid-booking (idempotency); WhatsApp 24h window expiry; template rejection; payment webhook before link record; clock skew; huge attachments.
 
+## Failure-injection and speed gates (measured on synthetic data)
+`travelos reliability-check` runs the deterministic harness in `src/travelos/reliability.py`
+against the synthetic supplier simulator and channel guards: supplier timeout, partial leg failure,
+sold-out, controlled price drift, hold expiry, oversized inbound body and naive timestamp. Injected
+faults produce typed failures while healthy offers remain; the baseline is committed at
+`data/eval/results/reliability_v1.json` and enforced by `travelos reliability-check --check` in CI.
+`python -m travelos.replay.cli --count 20 --output-dir <dir>` produces real quote PDFs and a
+`replay_report.json` with `p95_seconds`. Passing `--reliability-report` and `--replay-report` to
+`python -m travelos.eval.runner` turns the Reliability and Speed gates in the gate table into
+measured gates (p95 < 10 min from docs/08); without those reports they stay honestly unmeasured.
+Other failure-injection cases (duplicate webhooks, worker crash mid-booking, limiter store errors)
+remain covered by `tests/integration/`.
+
 ## Live pilot enablement (task 040)
 - `tests/unit/test_pilot_readiness.py` pins evidence/scope validation, canonical digests and every startup gate (including LOCKED overrides, autonomy violations, staged channel order and unstaged flags).
 - `tests/integration/test_pilot_readiness_integration.py` verifies all LOCKED catalogue specs resolve below `auto`, append-only checklist history in ORM and PostgreSQL, owner-only evidence/channel writes, staged enablement that never touches `feature_flags`, deterministic 14-day monitoring counts with `incident_free: null`, and `create_app` refusing live startup until every gate is recorded. `tests/integration/test_health.py` verifies `GET /ready` and docs hiding in a fully prepared live app.
@@ -924,6 +937,7 @@ Supplier timeout/5xx/slow; price changes mid-flow; duplicate webhooks; Redis res
 
 ## Shadow mode (task 039)
 30 days or >= 100 real inquiries (whichever is longer): real inquiries are copied in by staff or via read-only channel; the system produces parsed requirements, quotes and drafts; **nothing is sent**. Staff record what they actually did. Weekly review report: accuracy, price difference, time saved, near-misses, what staff changed and why. Owner signs a go/no-go.
+
 
 - `tests/unit/test_shadow_run.py` pins the pure deterministic weekly report (half-open UTC weeks, accuracy coverage/price/time/near-miss aggregations) and checklist gates.
 - `tests/integration/test_shadow_run_integration.py` covers the `MODE=shadow` gate, idempotent intake, strict feedback/report/sign-off validation, encrypted columns and metadata-only audit rows, append-only sign-off in ORM and PostgreSQL, API role rules, and the socket-level **network-deny** proof that nothing leaves the system in shadow mode.

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "supplier_timeout",
+      "injected": true,
+      "handled": true,
+      "detail": "timeout reported as typed SearchFailure; healthy offers remain"
+    },
+    {
+      "name": "supplier_partial_failure",
+      "injected": true,
+      "handled": true,
+      "detail": "partial leg failure reported as typed SearchFailure; healthy legs remain"
+    },
+    {
+      "name": "supplier_sold_out",
+      "injected": true,
+      "handled": true,
+      "detail": "sold-out offers excluded from search results"
+    },
+    {
+      "name": "supplier_price_change",
+      "injected": true,
+      "handled": true,
+      "detail": "live price reflects the injected change while the earlier snapshot is unchanged"
+    },
+    {
+      "name": "supplier_hold_expiry",
+      "injected": true,
+      "handled": true,
+      "detail": "hold with an injected expiry deadline returns a typed, bounded Hold"
+    },
+    {
+      "name": "oversized_payload",
+      "injected": true,
+      "handled": true,
+      "detail": "oversized inbound body rejected with typed ChannelValidationError"
+    },
+    {
+      "name": "clock_skew",
+      "injected": true,
+      "handled": true,
+      "detail": "naive timestamp rejected with typed ChannelValidationError"
+    }
+  ],
+  "injected": 7,
+  "handled": 7,
+  "total": 7,
+  "passed": true
+}

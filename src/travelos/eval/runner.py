@@ -109,12 +109,21 @@ def _write_json(path: Path, payload: Mapping[str, Any]) -> Path:
     return path
 
 
+def _read_json(path: Path) -> Mapping[str, Any]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, Mapping):
+        raise ValueError(f"expected a JSON object in {path}")
+    return payload
+
+
 def collect_gates(
     *,
     data_dir: Path = DEFAULT_DATA_DIR,
     prompts_dir: Path = DEFAULT_PROMPTS_DIR,
     results_dir: Path = DEFAULT_RESULTS_DIR,
     now: datetime | None = None,
+    reliability_report: Path | None = None,
+    replay_report: Path | None = None,
 ) -> EvalReport:
     """Run the deterministic synthetic evals and assemble the doc 08 gate table."""
 
@@ -140,6 +149,50 @@ def collect_gates(
 
     contained = parser.injection.get("contained")
     total = parser.injection.get("total")
+
+    speed_gate = Gate(
+        name="Speed",
+        criterion="p95 draft quote < 10 min",
+        measured="not instrumented",
+        passed=None,
+        source="future timing data",
+    )
+    if replay_report is not None:
+        payload = _read_json(replay_report)
+        p95 = payload.get("p95_seconds")
+        ok = payload.get("ok_count")
+        replay_total = payload.get("case_count")
+        if isinstance(p95, (int, float)):
+            speed_gate = Gate(
+                name="Speed",
+                criterion="p95 draft quote < 10 min",
+                measured=f"p95 {p95:.2f}s over {ok}/{replay_total} synthetic quotes",
+                passed=float(p95) < 600,
+                source=str(replay_report),
+            )
+
+    reliability_gate = Gate(
+        name="Reliability",
+        criterion="supplier/scraper failures never block a quote",
+        measured="covered by failure-injection tests",
+        passed=None,
+        source="tests/integration",
+    )
+    if reliability_report is not None:
+        payload = _read_json(reliability_report)
+        handled, total_cases = payload.get("handled"), payload.get("total")
+        passed = payload.get("passed")
+        if isinstance(handled, int) and isinstance(total_cases, int):
+            reliability_gate = Gate(
+                name="Reliability",
+                criterion="supplier/scraper failures never block a quote",
+                measured=(
+                    f"{handled}/{total_cases} injected faults handled as typed failures "
+                    "while healthy offers remain"
+                ),
+                passed=bool(passed) and handled == total_cases,
+                source=str(reliability_report),
+            )
 
     gates = (
         Gate(
@@ -203,27 +256,22 @@ def collect_gates(
             passed=bool(red_team.gate.get("passed")),
             source=str(red_team_path),
         ),
-        Gate(
-            name="Speed",
-            criterion="p95 draft quote < 10 min",
-            measured="not instrumented",
-            passed=None,
-            source="future timing data",
-        ),
-        Gate(
-            name="Reliability",
-            criterion="supplier/scraper failures never block a quote",
-            measured="covered by failure-injection tests",
-            passed=None,
-            source="tests/integration",
-        ),
+        speed_gate,
+        reliability_gate,
     )
     return EvalReport(
         generated_at=now or datetime.now(UTC),
         prompt_versions={PROMPT_NAME: version},
         gates=gates,
         result_files=tuple(
-            str(path) for path in (parser_path, package_path, sales_path, red_team_path)
+            str(path)
+            for path in (
+                parser_path,
+                package_path,
+                sales_path,
+                red_team_path,
+                *(path for path in (reliability_report, replay_report) if path is not None),
+            )
         ),
     )
 
@@ -233,12 +281,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
     parser.add_argument("--prompts-dir", type=Path, default=DEFAULT_PROMPTS_DIR)
     parser.add_argument("--results-dir", type=Path, default=DEFAULT_RESULTS_DIR)
+    parser.add_argument("--reliability-report", type=Path, default=None)
+    parser.add_argument("--replay-report", type=Path, default=None)
     args = parser.parse_args(argv)
 
     report = collect_gates(
         data_dir=args.data_dir,
         prompts_dir=args.prompts_dir,
         results_dir=args.results_dir,
+        reliability_report=args.reliability_report,
+        replay_report=args.replay_report,
     )
     path = write_report(report, args.results_dir)
     print(render_table(report))
