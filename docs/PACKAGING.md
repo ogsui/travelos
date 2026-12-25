@@ -37,6 +37,7 @@ service; `MODE=test` + synthetic fixtures work without external accounts.
 | `travelos status` | Print mode, environment and enabled kill switches (no secrets) |
 | `travelos api-reference [--check]` | Generate or verify `docs/API_REFERENCE.md` from OpenAPI |
 | `travelos sbom [--output ...]` | Generate a CycloneDX 1.5 SBOM from installed metadata and npm lockfiles |
+| `travelos db-check [--database-url ...]` | Verify migration roundtrip and encryption at rest (embedded PostgreSQL with dev extras) |
 | `travelos security-scan` | Scan tracked files for secrets/PII (never reads `.env`) |
 | `travelos replay`, `travelos shadow-compare`, `travelos red-team`, ... | Delegate to the matching module CLI (pass `--help` through) |
 

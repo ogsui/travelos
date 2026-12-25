@@ -196,6 +196,9 @@ jobs:
       - name: Dependency consistency
         run: pip check
 
+      - name: Migration roundtrip and encryption-at-rest verification
+        run: travelos db-check
+
       - name: Generate CycloneDX SBOM
         run: travelos sbom --output "$RUNNER_TEMP/travelos-sbom.json"
 

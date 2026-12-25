@@ -117,6 +117,15 @@ Read models (task 033) computed on demand from the operational tables, not store
 ## Indexes & constraints to get right early
 Unique: `messages(channel, external_id)`, `payments(gateway_ref)`, `invoices(series, number)`, `idempotency_keys(key, scope)`. FK everywhere. Partial indexes on `state` for hot queues (pending approvals, open quotes). CHECK: amounts >= 0, `consents.withdrawn_at >= granted_at`, `testimonials.consent_ref NOT NULL`.
 
+## Automated database verification
+`travelos db-check` (CI `secrets` job) runs `alembic upgrade head`, seeds obviously synthetic rows
+covering the encrypted columns, verifies via `encrypted_columns()` + `check_encryption()` that every
+value is `enc:v1:` ciphertext, then executes `alembic downgrade base` and `alembic upgrade head`
+and checks the restored table count. With no `--database-url` and no `DATABASE_URL` env var it
+starts a throwaway embedded PostgreSQL server via the `pgserver` dev dependency; with
+`--database-url` or `DATABASE_URL` it checks that target database instead. See
+`src/travelos/security/db_check.py`.
+
 ## Implementation notes (task 002)
 - Every table inherits `BaseTable` (`core/db.py`): UUIDv7 `id` PK, `tenant_id` (default tenant, indexed), `created_at`/`updated_at` (`timestamptz`, DB-side `now()`). UUIDv7 is generated in Python (`core/ids.py`), not by the database.
 - Money columns follow the `<name>_paise BIGINT` + `<name>_currency CHAR(3)` pattern. `Money` (`core/money.py`) is the only money type in code; tests scan both the SQLAlchemy metadata and `information_schema` and fail on any float/numeric column.

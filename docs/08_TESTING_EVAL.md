@@ -915,6 +915,12 @@ Two Playwright configs keep the fail-closed checks separate from the data-filled
 ## Failure-injection tests
 Supplier timeout/5xx/slow; price changes mid-flow; duplicate webhooks; Redis restart; worker crash mid-booking (idempotency); WhatsApp 24h window expiry; template rejection; payment webhook before link record; clock skew; huge attachments.
 
+## Database and encryption verification (CI)
+`travelos db-check` runs a real PostgreSQL migration roundtrip (upgrade → synthetic encrypted-row
+seed → `check_encryption` → downgrade to base → upgrade) in the CI `secrets` job, using embedded
+`pgserver` when no database URL is configured. `tests/integration/test_database_verification.py`
+covers both the explicit URL path and the embedded CLI path.
+
 ## Failure-injection and speed gates (measured on synthetic data)
 `travelos reliability-check` runs the deterministic harness in `src/travelos/reliability.py`
 against the synthetic supplier simulator and channel guards: supplier timeout, partial leg failure,

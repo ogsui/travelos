@@ -125,7 +125,9 @@ python -m travelos.security.scan
 npm --prefix web/dashboard run lint && npm --prefix web/dashboard run test && npm --prefix web/dashboard run build
 npm --prefix web/site run lint && npm --prefix web/site run test && npm --prefix web/site run build
 ```
-`travelos reliability-check --check` verifies the committed synthetic failure-injection baseline,
+`travelos db-check` verifies the migration roundtrip and encryption at rest on an embedded
+PostgreSQL server, `travelos reliability-check --check` verifies the committed synthetic
+failure-injection baseline,
 and `travelos eval.runner --reliability-report ... --replay-report ...` turns the Reliability and
 Speed gates into measured gates (see `docs/08_TESTING_EVAL.md`).
 

@@ -15,6 +15,10 @@ SIMPLE_COMMANDS: dict[str, tuple[str, str]] = {
     "eval": ("Run the eval gate table", "travelos.eval.runner"),
     "reliability-check": ("Run synthetic failure-injection harness", "travelos.reliability"),
     "sbom": ("Generate or check a CycloneDX SBOM", "travelos.sbom"),
+    "db-check": (
+        "Verify migrations and encryption at rest on PostgreSQL",
+        "travelos.security.db_check",
+    ),
     "security-scan": ("Scan tracked files for secrets and PII", "travelos.security.scan"),
     "encryption-check": ("Verify encrypted columns", "travelos.security.encryption_check"),
     "red-team": ("Run the synthetic red-team suite", "travelos.security.red_team"),
