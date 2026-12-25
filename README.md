@@ -125,6 +125,7 @@ python -m travelos.security.scan
 npm --prefix web/dashboard run lint && npm --prefix web/dashboard run test && npm --prefix web/dashboard run build
 npm --prefix web/site run lint && npm --prefix web/site run test && npm --prefix web/site run build
 ```
+`GET /ready` checks PostgreSQL/Redis liveness in live mode before the go-live gates, and `GET /metrics` exposes unlabelled integer HTTP counters for Prometheus scrapes.
 `travelos db-check` verifies the migration roundtrip and encryption at rest on an embedded
 PostgreSQL server, `travelos reliability-check --check` verifies the committed synthetic
 failure-injection baseline,

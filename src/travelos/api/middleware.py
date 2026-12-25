@@ -11,6 +11,7 @@ from fastapi import Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from travelos.core.logging import reset_request_id, set_request_id
+from travelos.observability.metrics import Metrics
 
 logger = logging.getLogger("travelos.http")
 
@@ -41,9 +42,12 @@ class RequestContextMiddleware:
     caveats of ``BaseHTTPMiddleware``.
     """
 
-    def __init__(self, app: ASGIApp, *, secure_cookies: bool = False) -> None:
+    def __init__(
+        self, app: ASGIApp, *, secure_cookies: bool = False, metrics: Metrics | None = None
+    ) -> None:
         self.app = app
         self._secure_cookies = secure_cookies
+        self._metrics = metrics
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -87,6 +91,11 @@ class RequestContextMiddleware:
             )
             raise
         finally:
+            if self._metrics is not None:
+                self._metrics.increment("http_requests_total")
+                if status_code >= 500:
+                    self._metrics.increment("http_errors_total")
+                self._metrics.observe("http_request_duration_ms", round(_elapsed_ms(started)))
             logger.info(
                 "request completed",
                 extra={

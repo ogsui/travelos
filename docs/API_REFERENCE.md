@@ -2,7 +2,7 @@
 
 Generated from `create_app().openapi()` by `travelos api-reference`. Do not edit by hand; run `travelos api-reference --check` in CI to keep it current.
 
-Service: **TravelOS** · Version: **0.1.0** · Paths: **86**
+Service: **TravelOS** · Version: **0.1.0** · Paths: **87**
 
 Authentication: `POST /auth/login` returns an access token; send it as `Authorization: Bearer <token>` on protected routes. Every route is tenant-scoped and governed by `docs/05_APPROVAL_MATRIX.md` and kill switches defaulting OFF.
 
@@ -147,6 +147,7 @@ Authentication: `POST /auth/login` returns an access token; send it as `Authoriz
 | Method | Path | Summary | Parameters | Request | Responses |
 |---|---|---|---|---|---|
 | GET | `/health` | Health | - | - | `200` HealthResponse |
+| GET | `/metrics` | Metrics | - | - | `200` any |
 | GET | `/ready` | Ready | - | - | `200` ReadyResponse |
 
 ## payments

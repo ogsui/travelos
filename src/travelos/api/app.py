@@ -41,6 +41,7 @@ from travelos.core.logging import configure_logging, get_request_id
 from travelos.inquiry.api import router as inquiries_router
 from travelos.inquiry.parser import InquiryParser
 from travelos.llm.factory import build_gateway
+from travelos.observability.metrics import Metrics
 from travelos.pilot.api import router as pilot_router
 from travelos.pilot.startup import assert_live_ready
 from travelos.privacy.api import router as privacy_router
@@ -109,6 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = resolved
+    app.state.metrics = Metrics()
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.audit = AuditWriter()
@@ -167,7 +169,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_headers=["Authorization", "Content-Type", "X-Request-ID", "X-CSRF-Token"],
         )
 
-    app.add_middleware(RequestContextMiddleware, secure_cookies=resolved.secure_cookies)
+    app.add_middleware(
+        RequestContextMiddleware,
+        secure_cookies=resolved.secure_cookies,
+        metrics=app.state.metrics,
+    )
 
     app.include_router(ads_router)
     app.include_router(analytics_router)

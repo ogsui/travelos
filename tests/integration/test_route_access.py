@@ -22,6 +22,7 @@ EXPECTED_ROUTES = {
     ("GET", "/ads/conversions"),
     ("GET", "/health"),
     ("GET", "/ready"),
+    ("GET", "/metrics"),
     ("POST", "/auth/login"),
     ("POST", "/auth/logout"),
     ("GET", "/auth/me"),
@@ -152,7 +153,9 @@ def test_every_route_is_registered_in_the_access_plan(auth_app: FastAPI) -> None
     assert api_route_pairs(auth_app) == EXPECTED_ROUTES
 
 
-@pytest.mark.parametrize(("method", "path"), [("GET", "/health"), ("GET", "/ready")])
+@pytest.mark.parametrize(
+    ("method", "path"), [("GET", "/health"), ("GET", "/ready"), ("GET", "/metrics")]
+)
 def test_health_routes_are_public(auth_client: TestClient, method: str, path: str) -> None:
     assert auth_client.request(method, path).status_code == 200
 
