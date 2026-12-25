@@ -32,11 +32,17 @@ travelos eval
 Optional extras: `travelos[pdf]` (WeasyPrint) and `travelos[dev]` (pytest, ruff, mypy, pre-commit).
 
 ```python
-from travelos import Mode, Settings, create_app, resource_path
+from travelos import Mode, Settings, TravelOSClient, create_app, resource_path
 
 app = create_app(Settings(_env_file=None, mode=Mode.TEST))
 print(resource_path("prompts/inquiry_parser.md"))
+
+with TravelOSClient("https://api.example.test") as client:
+    client.login("owner@example.test", "synthetic-password-42", totp_code="123456")
+    print(client.list_approvals(status="pending"))
 ```
+`travelos routes` lists every API route, `travelos status` prints mode/flags, and
+`travelos api-reference --check` verifies [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md).
 The wheel bundles prompts, JSON Schemas, synthetic/eval fixtures, example config and Alembic
 migrations. Owner files in your working directory (`config/business_rules.yaml`, `prompts/`, `data/`)
 override bundled defaults. A container image is published to GitHub Packages
@@ -134,7 +140,7 @@ the checkout.
 | Vision, requirements, architecture, database, integrations | `docs/00_VISION.md` … `docs/04_INTEGRATIONS.md` |
 | Approvals, pricing, security, compliance, runbooks | `docs/05_APPROVAL_MATRIX.md`, `docs/06_PRICING.md`, `docs/07_SECURITY_COMPLIANCE.md`, `docs/THREAT_MODEL.md`, `docs/runbooks/` |
 | Testing, coding standards, roadmap, interview | `docs/08_TESTING_EVAL.md`, `docs/09_CODING_STANDARDS.md`, `docs/10_ROADMAP.md`, `docs/11_BUSINESS_RULES_INTERVIEW.md` |
-| Rollout & packaging | `docs/PILOT_GO_LIVE.md`, `docs/PILOT_ROLLBACK_PLAN.md`, `docs/STAFF_TRAINING.md`, `docs/PACKAGING.md` |
+| Rollout & packaging | `docs/PILOT_GO_LIVE.md`, `docs/PILOT_ROLLBACK_PLAN.md`, `docs/STAFF_TRAINING.md`, `docs/PACKAGING.md`, `docs/API_REFERENCE.md` |
 | Decisions, backlog, changelog | `docs/DECISIONS.md`, `docs/BACKLOG.md`, `CHANGELOG.md` |
 
 ## Roadmap and owner gates

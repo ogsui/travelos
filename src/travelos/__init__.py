@@ -10,6 +10,8 @@ __version__ = "0.1.0"
 __all__ = [
     "Mode",
     "Settings",
+    "TravelOSClient",
+    "TravelOSClientError",
     "__version__",
     "create_app",
     "get_settings",
@@ -26,4 +28,8 @@ def __getattr__(name: str) -> object:
         from travelos.api.app import create_app
 
         return create_app
+    if name in {"TravelOSClient", "TravelOSClientError"}:
+        from travelos import client
+
+        return getattr(client, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

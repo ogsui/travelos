@@ -103,7 +103,16 @@ def test_public_cli_version_help_and_eval(capsys: pytest.CaptureFixture[str]) ->
         cli_main(["--help"])
     assert help_exit.value.code == 0
     help_text = capsys.readouterr().out
-    for command in ("serve", "seed", "create-user", "eval", "security-scan"):
+    for command in (
+        "serve",
+        "seed",
+        "create-user",
+        "eval",
+        "security-scan",
+        "api-reference",
+        "routes",
+        "status",
+    ):
         assert command in help_text
 
     assert cli_main(["eval"]) == 0
@@ -128,6 +137,19 @@ def test_cli_delegation_handles_zero_and_argv_entry_points(
     assert called == ["seed", ("--prompts-dir", "prompts")]
     with pytest.raises(ValueError, match="takes no arguments"):
         _delegate("travelos.admin.seed", ["unexpected"])
+
+
+def test_public_cli_inspection_commands(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli_main(["routes"]) == 0
+    routes = capsys.readouterr().out
+    assert "/health" in routes
+    assert "/pilot/status" in routes
+
+    assert cli_main(["status"]) == 0
+    status_text = capsys.readouterr().out
+    assert "mode=test" in status_text
+    assert __version__ in status_text
+    assert "ENCRYPTION_KEY" not in status_text
 
 
 def test_public_cli_rejects_unknown_command() -> None:

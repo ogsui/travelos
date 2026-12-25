@@ -9,6 +9,22 @@ from typing import Any
 
 from travelos import __version__
 
+SIMPLE_COMMANDS: dict[str, tuple[str, str]] = {
+    "seed": ("Synthetic fixtures and autonomy policies", "travelos.admin.seed"),
+    "create-user": ("Create a local login (test mode only)", "travelos.admin.create_user"),
+    "eval": ("Run the eval gate table", "travelos.eval.runner"),
+    "security-scan": ("Scan tracked files for secrets and PII", "travelos.security.scan"),
+    "encryption-check": ("Verify encrypted columns", "travelos.security.encryption_check"),
+    "red-team": ("Run the synthetic red-team suite", "travelos.security.red_team"),
+    "privacy-retention": ("Run configured retention purge", "travelos.privacy.cli"),
+    "shadow-compare": ("Compare synthetic staff quotes to a replay", "travelos.shadow.cli"),
+    "replay": ("Generate synthetic quote PDFs", "travelos.replay.cli"),
+    "ops-check": ("Run mock operations rehearsals", "travelos.observability.cli"),
+    "manager-run": ("Run read-only manager sweep", "travelos.manager.cli"),
+    "analytics-digest": ("Build a traced weekly digest", "travelos.analytics.digest_cli"),
+    "seo-refresh": ("Create SEO refresh review tasks", "travelos.seo.cli"),
+}
+
 
 def _serve(args: argparse.Namespace) -> int:
     import uvicorn
@@ -40,6 +56,28 @@ def _delegate(module: str, argv: Sequence[str]) -> int:
     return int(target.main(list(argv)))
 
 
+def _routes(_args: argparse.Namespace) -> int:
+    from travelos.api.app import create_app
+    from travelos.core.config import Settings
+
+    schema = create_app(Settings(_env_file=None)).openapi()
+    for path, operations in sorted(schema.get("paths", {}).items()):
+        for method, operation in sorted(operations.items()):
+            if isinstance(operation, dict):
+                print(f"{method.upper():6} {path:60} {operation.get('summary', '')}")
+    return 0
+
+
+def _status(_args: argparse.Namespace) -> int:
+    from travelos.core.config import get_settings
+
+    settings = get_settings()
+    print(f"travelos {__version__}")
+    print(f"mode={settings.mode.value} environment={settings.environment}")
+    print(f"kill_switches={','.join(settings.kill_switches.enabled()) or 'none'}")
+    return 0
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="travelos",
@@ -55,33 +93,48 @@ def _parser() -> argparse.ArgumentParser:
     serve.add_argument("--reload", action="store_true", help="Enable uvicorn reload (development)")
     serve.set_defaults(handler=_serve)
 
-    simple: dict[str, tuple[str, str]] = {
-        "seed": ("Synthetic fixtures and autonomy policies", "travelos.admin.seed"),
-        "create-user": ("Create a local login (test mode only)", "travelos.admin.create_user"),
-        "eval": ("Run the eval gate table", "travelos.eval.runner"),
-        "security-scan": ("Scan tracked files for secrets and PII", "travelos.security.scan"),
-        "encryption-check": ("Verify encrypted columns", "travelos.security.encryption_check"),
-        "red-team": ("Run the synthetic red-team suite", "travelos.security.red_team"),
-        "privacy-retention": ("Run configured retention purge", "travelos.privacy.cli"),
-        "shadow-compare": ("Compare synthetic staff quotes to a replay", "travelos.shadow.cli"),
-        "replay": ("Generate synthetic quote PDFs", "travelos.replay.cli"),
-        "ops-check": ("Run mock operations rehearsals", "travelos.observability.cli"),
-        "manager-run": ("Run read-only manager sweep", "travelos.manager.cli"),
-        "analytics-digest": ("Build a traced weekly digest", "travelos.analytics.digest_cli"),
-        "seo-refresh": ("Create SEO refresh review tasks", "travelos.seo.cli"),
-    }
-    for name, (help_text, module) in simple.items():
-        command = sub.add_parser(name, help=help_text, add_help=False)
-        command.add_argument("extra", nargs=argparse.REMAINDER)
-        command.set_defaults(handler=lambda args, m=module: _delegate(m, args.extra))
+    sub.add_parser(
+        "api-reference", help="Generate or check docs/API_REFERENCE.md (forwards --check/--output)"
+    )
+    sub.add_parser("routes", help="List documented API routes from OpenAPI")
+    sub.add_parser("status", help="Print mode and enabled kill switches (no secrets)")
+    for name, (help_text, _module) in SIMPLE_COMMANDS.items():
+        sub.add_parser(name, help=help_text)
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import sys
+
+    raw = list(sys.argv[1:] if argv is None else argv)
     parser = _parser()
-    args = parser.parse_args(argv)
-    handler: Any = args.handler
-    return int(handler(args))
+    if not raw:
+        parser.print_help()
+        return 0
+    command, rest = raw[0], raw[1:]
+
+    if command in {"-h", "--help"}:
+        parser.print_help()
+        raise SystemExit(0)
+    if command == "--version":
+        print(f"travelos {__version__}")
+        raise SystemExit(0)
+    if command == "serve":
+        args = parser.parse_args(raw)
+        handler: Any = args.handler
+        return int(handler(args))
+    if command == "api-reference":
+        return _delegate("travelos.api_reference", rest)
+    if command == "routes":
+        return _routes(argparse.Namespace())
+    if command == "status":
+        return _status(argparse.Namespace())
+    if command in SIMPLE_COMMANDS:
+        module = SIMPLE_COMMANDS[command][1]
+        if rest and rest[0] in {"-h", "--help"}:
+            parser.parse_args([command, "-h"])
+        return _delegate(module, rest)
+    parser.error(f"invalid choice: {command!r}")
 
 
 if __name__ == "__main__":  # pragma: no cover - CLI entry point

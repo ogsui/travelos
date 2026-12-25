@@ -32,6 +32,9 @@ service; `MODE=test` + synthetic fixtures work without external accounts.
 | `travelos seed` | Generate deterministic synthetic fixtures and seed autonomy policies |
 | `travelos create-user --email ... --role ...` | Create a local login (test mode only) |
 | `travelos eval` | Print the synthetic eval gate table |
+| `travelos routes` | List every documented OpenAPI route |
+| `travelos status` | Print mode, environment and enabled kill switches (no secrets) |
+| `travelos api-reference [--check]` | Generate or verify `docs/API_REFERENCE.md` from OpenAPI |
 | `travelos security-scan` | Scan tracked files for secrets/PII (never reads `.env`) |
 | `travelos replay`, `travelos shadow-compare`, `travelos red-team`, ... | Delegate to the matching module CLI (pass `--help` through) |
 
@@ -48,7 +51,22 @@ app = create_app(settings)
 print(resource_path("prompts/inquiry_parser.md"))
 ```
 `travelos` is PEP 561 typed (`py.typed`). Public exports: `__version__`, `Mode`, `Settings`,
-`get_settings`, `reset_settings_cache`, `create_app`, `resource_path`, `resolve_resource_path`.
+`get_settings`, `reset_settings_cache`, `create_app`, `TravelOSClient`, `TravelOSClientError`,
+`resource_path`, `resource_dir`, `resolve_resource_path`.
+
+The typed `TravelOSClient` wraps `httpx` for server-to-server use; its methods mirror the real
+OpenAPI routes (documented in `docs/API_REFERENCE.md`):
+```python
+from travelos import TravelOSClient
+
+with TravelOSClient("https://api.example.test") as client:
+    client.login("owner@example.test", "synthetic-password-42", totp_code="123456")
+    print(client.health())
+    print(client.list_approvals(status="pending"))
+```
+Pass `token="..."` instead of calling `login` for a service account, or inject an
+`httpx.BaseTransport` for offline tests. `TravelOSClientError` carries `status_code` and `code`
+without echoing credentials.
 
 ## Resource resolution and owner overrides
 `resource_path(relative)` checks, in order:
