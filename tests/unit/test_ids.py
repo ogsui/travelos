@@ -27,6 +27,14 @@ def test_uuid7_sorts_by_creation_time() -> None:
     assert uuid7_from_timestamp(1_700_000_000_001).int > first.int
 
 
+def test_uuid7_is_strictly_monotonic_within_one_millisecond() -> None:
+    same_ms = 1_700_000_000_000_123_456
+    values = [uuid7(now_ns=same_ms) for _ in range(500)]
+
+    assert values == sorted(values)
+    assert len(set(values)) == len(values)
+
+
 def test_uuid7_masks_to_48_bit_timestamp() -> None:
     value = uuid7_from_timestamp(0x0000_0000_0001)
 

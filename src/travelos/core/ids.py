@@ -1,26 +1,45 @@
-"""Time-sortable UUIDv7 identifiers (RFC 9562)."""
+"""Time-sortable, monotonic UUIDv7 identifiers (RFC 9562)."""
 
 from __future__ import annotations
 
 import secrets
+import threading
 import time
 from uuid import UUID
 
 _MAX_RANDOM_B = (1 << 62) - 1
+_MAX_RAND_A = (1 << 12) - 1
+_LOCK = threading.Lock()
+_LAST_MS = -1
+_RAND_A = 0
 
 
 def uuid7(now_ns: int | None = None) -> UUID:
-    """Return a UUIDv7.
+    """Return a UUIDv7 whose lexicographic order follows creation order.
 
-    Layout: 48-bit Unix milliseconds, 4-bit version, 12 bits of randomness,
-    2-bit RFC variant, 62 bits of randomness. Lexicographic order follows
-    creation time for IDs created in the same process and clock.
+    Uses RFC 9562's monotonic ``rand_a`` counter for IDs generated within the
+    same millisecond, so consecutive audit rows or events never sort backwards
+    when written in the same transaction. On millisecond rollover the counter
+    is reseeded; if the counter overflows, the millisecond advances by one.
     """
 
-    milliseconds = (time.time_ns() if now_ns is None else now_ns) // 1_000_000
+    global _LAST_MS, _RAND_A
+    with _LOCK:
+        milliseconds = (time.time_ns() if now_ns is None else now_ns) // 1_000_000
+        if milliseconds == _LAST_MS:
+            if _RAND_A >= _MAX_RAND_A:
+                milliseconds += 1
+                _LAST_MS = milliseconds
+                _RAND_A = 0
+            else:
+                _RAND_A += 1
+        else:
+            _LAST_MS = milliseconds
+            _RAND_A = secrets.randbits(12)
+        rand_a = _RAND_A
     value = (milliseconds & ((1 << 48) - 1)) << 80
     value |= 0b0111 << 76
-    value |= secrets.randbits(12) << 64
+    value |= rand_a << 64
     value |= 0b10 << 62
     value |= secrets.randbits(62) & _MAX_RANDOM_B
     return UUID(int=value)
