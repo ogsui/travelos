@@ -10,12 +10,14 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from travelos.api.deps import AuthContext, get_audit_writer, get_db, require
 from travelos.booking.adapter import MockBookingAdapter
+from travelos.booking.models import Booking
 from travelos.booking.service import (
     BookingConfigError,
     BookingConfirmationError,
@@ -145,6 +147,27 @@ def create_booking(
         raise _error(exc) from exc
     db.commit()
     return BookingOut.from_model(row)
+
+
+@router.get("", response_model=list[BookingOut])
+def list_bookings(
+    auth: Annotated[AuthContext, Depends(require(Permission.CRM_READ))],
+    db: Annotated[Session, Depends(get_db)],
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+) -> list[BookingOut]:
+    """Read-only booking list for the operations dashboard."""
+
+    rows = (
+        db.execute(
+            select(Booking)
+            .where(Booking.tenant_id == auth.user.tenant_id)
+            .order_by(Booking.created_at.desc(), Booking.id.desc())
+            .limit(limit)
+        )
+        .scalars()
+        .all()
+    )
+    return [BookingOut.from_model(row) for row in rows]
 
 
 @router.get("/{booking_id}", response_model=BookingOut)

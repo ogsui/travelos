@@ -5,7 +5,11 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Fixed
+- UUIDv7 IDs are now strictly monotonic within the same millisecond (RFC 9562 `rand_a` counter), eliminating rare reverse-ordering of audit rows written in one transaction.
+
 ### Added
+- Read-only `/operations` dashboard and `GET /bookings` (CRM_READ) showing stored bookings and invoices with per-role `403` degradation and no write controls.
 - Live-mode readiness probes (PostgreSQL `SELECT 1`, Redis `PING`) and a Prometheus text `/metrics` endpoint backed by unlabelled integer HTTP counters/durations.
 - CI database verifier (`travelos db-check`): migration upgrade/downgrade/upgrade roundtrip and encryption-at-rest check on embedded PostgreSQL or a configured database.
 - CycloneDX 1.5 SBOM generator (`travelos sbom`) from stdlib package metadata and npm lockfiles, licence inventory with NOASSERTION/copyleft review flags, SBOM CI artifact and release checksums.

@@ -28,6 +28,13 @@ const USERS = {
     is_active: true,
     mfa_enrolled: true,
   },
+  "accountant-token": {
+    id: "01960000-0000-7000-8000-0000000000a3",
+    email: "accountant@example.test",
+    role: "accountant",
+    is_active: true,
+    mfa_enrolled: false,
+  },
 };
 
 const approvals = [
@@ -143,6 +150,41 @@ const shadowReports = [];
 const shadowGoNoGo = [];
 const pilotChecklists = [];
 const pilotStages = [];
+const operationsBookings = [
+  {
+    id: "01990000-0000-7000-8000-000000000001",
+    quote_id: "01990000-0000-7000-8000-0000000000a1",
+    state: "HELD",
+    supplier: "MockAir",
+    offer_id: "synthetic-offer-1",
+    traveller_count: 2,
+    total_paise: 1084000,
+    currency: "INR",
+    hold_ref: "synthetic-hold-1",
+    booking_ref: null,
+    ticket_ref: null,
+    voucher_ref: null,
+    confirmed_by: null,
+    confirmed_at: null,
+  },
+];
+const operationsInvoices = [
+  {
+    id: "01990000-0000-7000-8000-0000000000b1",
+    booking_id: operationsBookings[0].id,
+    series: "INV",
+    financial_year: "2026-27",
+    number: 1,
+    kind: "proforma",
+    status: "issued",
+    total_paise: 1084000,
+    currency: "INR",
+    pdf_ref: null,
+    issued_at: "2026-12-20T09:00:00.000Z",
+    accountant_id: "01990000-0000-7000-8000-0000000000c1",
+    void_reason: null,
+  },
+];
 let shadowSequence = 1;
 let pilotSequence = 1;
 
@@ -198,6 +240,8 @@ const snapshot = structuredClone({
   shadowGoNoGo,
   pilotChecklists,
   pilotStages,
+  operationsBookings,
+  operationsInvoices,
 });
 
 function resetState() {
@@ -213,6 +257,8 @@ function resetState() {
       shadowGoNoGo,
       pilotChecklists,
       pilotStages,
+      operationsBookings,
+      operationsInvoices,
     }[key];
     target.length = 0;
     target.push(...structuredClone(rows));
@@ -517,7 +563,12 @@ async function route(req, res) {
     if (!body.password) {
       return json(res, 422, { error: "invalid_credentials" });
     }
-    const role = String(body.email).startsWith("owner") ? "owner" : "agent";
+    const email = String(body.email);
+    const role = email.startsWith("owner")
+      ? "owner"
+      : email.startsWith("accountant")
+        ? "accountant"
+        : "agent";
     if (role === "owner" && !body.totp_code) {
       return json(res, 422, { error: "mfa_required" });
     }
@@ -910,6 +961,19 @@ async function route(req, res) {
     };
     shadowGoNoGo.unshift(row);
     return json(res, 200, row);
+  }
+
+  if (path === "/bookings" && method === "GET") {
+    if (!["owner", "admin", "agent"].includes(user.role)) {
+      return json(res, 403, { error: "permission_denied" });
+    }
+    return json(res, 200, operationsBookings);
+  }
+  if (path === "/billing/invoices" && method === "GET") {
+    if (!["owner", "accountant"].includes(user.role)) {
+      return json(res, 403, { error: "permission_denied" });
+    }
+    return json(res, 200, operationsInvoices);
   }
 
   if (path === "/pilot/status" && method === "GET") {

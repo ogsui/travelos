@@ -115,6 +115,7 @@ EXPECTED_ROUTES = {
     ("GET", "/pilot/monitoring"),
     ("POST", "/pilot/checklist"),
     ("POST", "/pilot/channels"),
+    ("GET", "/bookings"),
 }
 
 
@@ -454,6 +455,7 @@ def test_inquiry_write_denies_roles_without_crm_write(
         ("GET", "/pilot/monitoring"),
         ("POST", "/pilot/checklist"),
         ("POST", "/pilot/channels"),
+        ("GET", "/bookings"),
     ],
 )
 def test_protected_routes_reject_anonymous_callers(

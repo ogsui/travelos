@@ -187,7 +187,7 @@ Dependabot proposes weekly dependency updates; all changes require review and gr
 
 ```text
 src/travelos/<module>/   domain + services + adapters + api; integrations are mocks until owner access
-web/dashboard/           staff app (approvals, inbox, controls, ads, analytics, shadow run, pilot)
+web/dashboard/           staff app (approvals, inbox, controls, ads, analytics, shadow run, pilot, operations)
 web/site/                public site (placeholder copy, inquiry form, consent, SEO content)
 migrations/              Alembic revisions (currently through 0050)
 prompts/                 versioned prompt files with JSON Schemas

@@ -68,6 +68,7 @@ Authentication: `POST /auth/login` returns an access token; send it as `Authoriz
 
 | Method | Path | Summary | Parameters | Request | Responses |
 |---|---|---|---|---|---|
+| GET | `/bookings` | List Bookings | `limit` (query) | - | `200` array[BookingOut], `422` HTTPValidationError |
 | POST | `/bookings` | Create Booking | - | application/json `CreateIn` | `200` BookingOut, `422` HTTPValidationError |
 | GET | `/bookings/{booking_id}` | Get Booking | `booking_id` (path) | - | `200` BookingOut, `422` HTTPValidationError |
 | POST | `/bookings/{booking_id}/confirm` | Confirm Booking | `booking_id` (path) | - | `200` BookingOut, `422` HTTPValidationError |

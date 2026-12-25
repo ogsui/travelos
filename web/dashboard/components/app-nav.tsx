@@ -11,6 +11,7 @@ const ITEMS = [
   { href: "/analytics", label: "Analytics" },
   { href: "/shadow", label: "Shadow run" },
   { href: "/pilot", label: "Pilot" },
+  { href: "/operations", label: "Operations" },
 ];
 
 const CONTROL_ROLES = new Set(["owner", "admin"]);

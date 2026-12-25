@@ -230,9 +230,39 @@ test("an agent monitors pilot readiness and the owner signs evidence and stage 1
   expect(body.auto_approved_locked_actions).toBe(0);
 });
 
+test("operations screen shows only the records each role may read", async ({ page, browser }) => {
+  await signIn(page, "agent");
+  await page.goto("/operations");
+  await expect(page.getByRole("heading", { name: "Bookings & invoices" })).toBeVisible();
+  await expect(page.getByText("MockAir")).toBeVisible();
+  await expect(page.getByText("Your role cannot view invoices.")).toBeVisible();
+
+  const accountantContext = await browser.newContext();
+  try {
+    const accountant = await accountantContext.newPage();
+    await accountant.goto("/login");
+    await accountant.getByLabel("Email").fill("accountant@example.test");
+    await accountant.getByLabel("Password").fill("SyntheticPass123!");
+    await accountant.getByRole("button", { name: "Sign in" }).click();
+    await expect(accountant.getByRole("link", { name: "Approvals" })).toBeVisible();
+    await accountant.goto("/operations");
+    await expect(accountant.getByText("Your role cannot view bookings.")).toBeVisible();
+    await expect(accountant.getByText("INV/2026-27/1")).toBeVisible();
+  } finally {
+    await accountantContext.close();
+  }
+});
+
 test("populated screens have no serious axe violations", async ({ page }) => {
   await signIn(page, "agent");
-  for (const route of ["/approvals", `/approvals/${APPROVE_ID}`, "/inbox", "/shadow", "/pilot"]) {
+  for (const route of [
+    "/approvals",
+    `/approvals/${APPROVE_ID}`,
+    "/inbox",
+    "/shadow",
+    "/pilot",
+    "/operations",
+  ]) {
     await page.goto(route);
     await page.addScriptTag({ path: AXE });
     const result = await page.evaluate(async (): Promise<{ violations: AxeViolation[] }> => {
