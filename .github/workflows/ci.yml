@@ -197,6 +197,9 @@ jobs:
         run: pip check
 
       - name: Migration roundtrip and encryption-at-rest verification
+        env:
+          # Synthetic CI-only key for a throwaway database; never a real secret.
+          ENCRYPTION_KEY: "c3ludGhldGljLWNpLW9ubHktZGItY2hlY2stMzJi"
         run: travelos db-check
 
       - name: Generate CycloneDX SBOM
