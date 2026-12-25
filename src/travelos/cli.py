@@ -14,6 +14,7 @@ SIMPLE_COMMANDS: dict[str, tuple[str, str]] = {
     "create-user": ("Create a local login (test mode only)", "travelos.admin.create_user"),
     "eval": ("Run the eval gate table", "travelos.eval.runner"),
     "reliability-check": ("Run synthetic failure-injection harness", "travelos.reliability"),
+    "sbom": ("Generate or check a CycloneDX SBOM", "travelos.sbom"),
     "security-scan": ("Scan tracked files for secrets and PII", "travelos.security.scan"),
     "encryption-check": ("Verify encrypted columns", "travelos.security.encryption_check"),
     "red-team": ("Run the synthetic red-team suite", "travelos.security.red_team"),

@@ -41,8 +41,9 @@ with TravelOSClient("https://api.example.test") as client:
     client.login("owner@example.test", "synthetic-password-42", totp_code="123456")
     print(client.list_approvals(status="pending"))
 ```
-`travelos routes` lists every API route, `travelos status` prints mode/flags, and
-`travelos api-reference --check` verifies [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md).
+`travelos routes` lists every API route, `travelos status` prints mode/flags,
+`travelos api-reference --check` verifies [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md), and
+`travelos sbom` generates a CycloneDX SBOM attached to releases.
 The wheel bundles prompts, JSON Schemas, synthetic/eval fixtures, example config and Alembic
 migrations. Owner files in your working directory (`config/business_rules.yaml`, `prompts/`, `data/`)
 override bundled defaults. A container image is published to GitHub Packages

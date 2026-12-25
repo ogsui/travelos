@@ -43,6 +43,11 @@ jobs:
           "$RUNNER_TEMP/release-venv/bin/travelos" --version
           "$RUNNER_TEMP/release-venv/bin/travelos" eval
 
+      - name: Generate SBOM and checksums
+        run: |
+          travelos sbom --output dist/travelos-sbom.json
+          (cd dist && sha256sum *.whl *.tar.gz travelos-sbom.json > SHA256SUMS)
+
       - name: Create GitHub Release with installable artifacts
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

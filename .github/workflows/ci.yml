@@ -196,6 +196,14 @@ jobs:
       - name: Dependency consistency
         run: pip check
 
+      - name: Generate CycloneDX SBOM
+        run: travelos sbom --output "$RUNNER_TEMP/travelos-sbom.json"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: travelos-sbom
+          path: ${{ runner.temp }}/travelos-sbom.json
+
       - name: Web dependency audit
         run: |
           npm --prefix web/dashboard audit --audit-level=high

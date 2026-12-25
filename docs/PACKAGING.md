@@ -36,6 +36,7 @@ service; `MODE=test` + synthetic fixtures work without external accounts.
 | `travelos routes` | List every documented OpenAPI route |
 | `travelos status` | Print mode, environment and enabled kill switches (no secrets) |
 | `travelos api-reference [--check]` | Generate or verify `docs/API_REFERENCE.md` from OpenAPI |
+| `travelos sbom [--output ...]` | Generate a CycloneDX 1.5 SBOM from installed metadata and npm lockfiles |
 | `travelos security-scan` | Scan tracked files for secrets/PII (never reads `.env`) |
 | `travelos replay`, `travelos shadow-compare`, `travelos red-team`, ... | Delegate to the matching module CLI (pass `--help` through) |
 
@@ -101,6 +102,9 @@ checkout's `web/dashboard/tools/html_to_pdf.mjs`; `weasyprint` works from the wh
 native libraries are installed.
 
 ## Publishing (owner-gated)
-CI builds and smoke-tests the wheel on every push. Publishing to PyPI (tag, token, release notes)
-is intentionally **not** automated: the owner must confirm release versioning, supported Python
-versions, PyPI project ownership and trust publishing before any upload.
+CI builds and smoke-tests the wheel on every push, generates a CycloneDX 1.5 SBOM artifact
+(`travelos sbom`, stdlib only — undeclared licences are recorded as `NOASSERTION` and copyleft
+licences are flagged for owner review), and attaches the wheel, sdist, SBOM and `SHA256SUMS` to
+tagged GitHub Releases. Publishing to PyPI (tag, token, release notes) is intentionally **not**
+automated: the owner must confirm release versioning, supported Python versions, PyPI project
+ownership and trust publishing before any upload.

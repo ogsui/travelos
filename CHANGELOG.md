@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 ### Added
+- CycloneDX 1.5 SBOM generator (`travelos sbom`) from stdlib package metadata and npm lockfiles, licence inventory with NOASSERTION/copyleft review flags, SBOM CI artifact and release checksums.
 - Measured synthetic Reliability and Speed eval gates via `travelos reliability-check` (7 injected faults) and `--replay-report` / `--reliability-report` options on `travelos eval.runner`, plus CI enforcement.
 - Installable Python package: `travelos` CLI entry point, public typed API (`create_app`, `Settings`, `Mode`, `TravelOSClient`, `resource_path`), generated `docs/API_REFERENCE.md` from OpenAPI with `api-reference`/`routes`/`status` CLI commands, PEP 561 `py.typed`, wheel/sdist asset packaging (prompts, config, synthetic/eval fixtures, migrations), resource overrides, CI wheel build + clean-venv smoke test, and `docs/PACKAGING.md`.
 - Open-source hygiene: MIT metadata aligned across `LICENSE`, `pyproject.toml` and both web apps;
