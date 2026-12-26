@@ -92,6 +92,9 @@ All model calls go through `llm/gateway`:
 ## Reliability patterns
 Timeouts everywhere; retries with jittered backoff; circuit breakers per adapter; idempotency keys on every external write; transactional outbox; dead-letter queue with a dashboard; graceful degradation (competitor data missing -> quote anyway, flagged); feature-flag kill switches; schema migrations backwards compatible.
 
+## Scheduled sweeps (Celery beat)
+11 periodic tasks run via `src/travelos/worker/celery_app.py`: outbox dispatch, timer firing, session/LLM/retention purges, autonomy demotion, payment reconciliation and reminders, SEO refresh (`travelos.seo.refresh`), manager sweep (`travelos.manager.sweep`) and weekly digest (`travelos.analytics.digest`). The last three are fail-closed: manager and digest return `needs_config` until `MANAGER_MAX_STUCK_AGE_MINUTES`, `DIGEST_MIN_MARGIN_BPS`, `DIGEST_MIN_REPEAT_BPS` and `DIGEST_OWNER_USER_ID` are supplied; scheduled digests never send to contacts. Cadences are engineering defaults and await owner confirmation.
+
 ## Environments
 `local` (Docker, synthetic data, mock adapters) -> `staging` (synthetic data, sandbox adapters) -> `prod` (`MODE=shadow`, then `live`). Config via environment variables and `config/business_rules.yaml`. Secrets never in the repo.
 

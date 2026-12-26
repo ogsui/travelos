@@ -56,6 +56,18 @@ celery_app.conf.update(
             "task": "travelos.payments.reminders",
             "schedule": crontab(hour=9, minute=0),
         },
+        "seo-refresh": {
+            "task": "travelos.seo.refresh",
+            "schedule": crontab(hour=4, minute=30),
+        },
+        "manager-sweep": {
+            "task": "travelos.manager.sweep",
+            "schedule": crontab(hour=3, minute=0),
+        },
+        "analytics-weekly-digest": {
+            "task": "travelos.analytics.digest",
+            "schedule": crontab(day_of_week=1, hour=8, minute=0),
+        },
     },
 )
 

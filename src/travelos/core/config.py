@@ -12,6 +12,7 @@ from __future__ import annotations
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
+from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
@@ -239,6 +240,13 @@ class Settings(BaseSettings):
     retention_message_days: int | None = Field(default=None, ge=1, le=36_500)
     retention_traveller_days: int | None = Field(default=None, ge=1, le=36_500)
     retention_analytics_days: int | None = Field(default=None, ge=1, le=36_500)
+
+    # Scheduled sweeps (task 034/035/030). Unset means NEEDS_CONFIG: no business
+    # threshold or owner identity is invented by a background job.
+    manager_max_stuck_age_minutes: int | None = Field(default=None, ge=1, le=525_600)
+    digest_min_margin_bps: int | None = Field(default=None, ge=0, le=100_000)
+    digest_min_repeat_bps: int | None = Field(default=None, ge=0, le=100_000)
+    digest_owner_user_id: UUID | None = None
 
     @model_validator(mode="after")
     def _escalation_before_expiry(self) -> Settings:

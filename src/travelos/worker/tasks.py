@@ -8,13 +8,13 @@ human task: an unhandled effect is visible, never silently dropped.
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session, sessionmaker
 
 from travelos.core.clock import Clock
 from travelos.core.config import get_settings
-from travelos.core.db import session_scope
+from travelos.core.db import build_engine, build_session_factory, session_scope
 from travelos.llm.retention import LLMCallRetentionService
 from travelos.privacy.errors import PrivacyConfigError
 from travelos.privacy.retention import RetentionService
@@ -166,6 +166,96 @@ def payment_reminders() -> int:
 
     with session_scope(get_session_factory()) as db:
         return PaymentService(db).reminders()
+
+
+@celery_app.task(name="travelos.seo.refresh")  # type: ignore[untyped-decorator]
+def scheduled_seo_refresh() -> dict[str, int]:
+    """Daily: create human review tasks for published SEO pages due for refresh."""
+
+    from travelos.seo.service import SeoService
+
+    settings = get_settings()
+    factory = build_session_factory(
+        build_engine(settings.effective_database_url, connect_timeout=3)
+    )
+    with session_scope(factory) as db:
+        created = SeoService(db).create_refresh_tasks(now=datetime.now(UTC))
+    return {"created": created}
+
+
+@celery_app.task(name="travelos.manager.sweep")  # type: ignore[untyped-decorator]
+def scheduled_manager_sweep() -> dict[str, object]:
+    """Daily: read-only manager alerts and graduation proposals; fail closed on config."""
+
+    from travelos.manager.service import ManagerService
+
+    settings = get_settings()
+    if settings.manager_max_stuck_age_minutes is None:
+        return {
+            "status": "needs_config",
+            "missing": ["MANAGER_MAX_STUCK_AGE_MINUTES"],
+        }
+    factory = build_session_factory(
+        build_engine(settings.effective_database_url, connect_timeout=3)
+    )
+    now = datetime.now(UTC)
+    with session_scope(factory) as db:
+        service = ManagerService(db)
+        stuck = service.detect_stuck_workflows(
+            now=now, max_age=timedelta(minutes=settings.manager_max_stuck_age_minutes)
+        )
+        sla = service.sla_breaches(now=now)
+        dlq = service.review_dlq(now=now)
+        routing = service.route_daily_digest(now=now)
+        proposals = service.graduation_proposals(now=now)
+    return {
+        "status": "ok",
+        "stuck": stuck,
+        "sla": sla,
+        "dlq": dlq,
+        "routing": routing,
+        "proposals": len(proposals),
+    }
+
+
+@celery_app.task(name="travelos.analytics.digest")  # type: ignore[untyped-decorator]
+def scheduled_weekly_digest() -> dict[str, object]:
+    """Weekly: traced digest + A1 recommendation proposals; never sends directly."""
+
+    from travelos.analytics.service import AnalyticsDigestService
+
+    settings = get_settings()
+    missing = [
+        name
+        for name, value in (
+            ("DIGEST_MIN_MARGIN_BPS", settings.digest_min_margin_bps),
+            ("DIGEST_MIN_REPEAT_BPS", settings.digest_min_repeat_bps),
+            ("DIGEST_OWNER_USER_ID", settings.digest_owner_user_id),
+        )
+        if value is None
+    ]
+    if missing:
+        return {"status": "needs_config", "missing": missing}
+    assert settings.digest_owner_user_id is not None
+    factory = build_session_factory(
+        build_engine(settings.effective_database_url, connect_timeout=3)
+    )
+    now = datetime.now(UTC)
+    with session_scope(factory) as db:
+        service = AnalyticsDigestService(db)
+        digest = service.build_weekly_digest(now=now, created_by=settings.digest_owner_user_id)
+        items = service.create_recommendations(
+            now=now,
+            min_margin_bps=settings.digest_min_margin_bps or 0,
+            min_repeat_bps=settings.digest_min_repeat_bps or 0,
+            created_by=settings.digest_owner_user_id,
+        )
+    return {
+        "status": "ok",
+        "digest_id": str(digest.id),
+        "recommendations": len(items),
+        "delivered": False,
+    }
 
 
 # One handler for all timer events. Approval timers are handled; a timer owned

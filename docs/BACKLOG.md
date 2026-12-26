@@ -264,7 +264,7 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Lighthouse >= 90 is an acceptance criterion for 029; 029a proves build plus axe accessibility, and the Lighthouse run and CI budget gate land with 029b.
 - Search Console access, official API docs, an authorized property and a credential pointer are still owner-supplied; the port fails closed with NEEDS_CONFIG and only the mock exists.
 - Publish caps, duplicate thresholds and minimum word counts are caller-supplied policy values; the owner must set them before real publishing. No default business policy is invented.
-- The recurring scheduler for `make seo-refresh` is not wired; refresh tasks are created by the CLI or a service call. A Celery beat entry needs owner confirmation of cadence.
+- `seo-refresh` is wired to Celery beat (daily 04:30 UTC) alongside `analytics-weekly-digest` (Monday 08:00 UTC) and `manager-sweep` (daily 03:00 UTC). Digest and manager sweeps fail closed with `NEEDS_CONFIG` until the owner sets `DIGEST_MIN_MARGIN_BPS`, `DIGEST_MIN_REPEAT_BPS`, `DIGEST_OWNER_USER_ID` and `MANAGER_MAX_STUCK_AGE_MINUTES`; scheduled digests never send to contacts. Confirm the cadences before production use.
 - JSON-LD is a single Article block per page; FAQPage rich-result markup needs structured Q&A content, which this task does not invent.
 - Google Ads/Meta Ads accounts, developer tokens, official API docs and absolute daily/monthly billing caps remain owner-supplied; only the fail-closed mock exists.
 - A/B tests and reproducible offline conversion attribution from bookings are 031b.
@@ -279,9 +279,9 @@ Unrelated findings discovered while working on a task go here (one line each: wh
 - Weighted or probabilistic identity matching is not implemented; fingerprint equality keeps suggestions explainable.
 - Funnel counts use current inquiry states grouped by creation day; there is no append-only state-transition table, so historical stage timing is not yet available.
 - Campaign ROI uses ad spend and recorded conversions; no real ad platform data is uploaded.
-- Recurrence for `analytics-digest` is not wired to a scheduler; cadence and thresholds are owner-supplied CLI arguments.
+- `analytics-digest` has a weekly beat entry that fails closed with `NEEDS_CONFIG` until owner thresholds/identity are supplied; `make analytics-digest ARGS="..."` remains the explicit CLI path.
 - Digest delivery creates a draft only; an actual send still needs the approved channel path, consent recheck and kill switches.
-- Recurrence for `manager-run` is not wired to a scheduler; the stuck-age threshold is a CLI argument.
+- `manager-run` has a daily beat entry that fails closed with `NEEDS_CONFIG` until `MANAGER_MAX_STUCK_AGE_MINUTES` is supplied; the CLI still requires the threshold explicitly.
 - Urgent paging has no real adapter: on-call rotation and pager credentials are owner-supplied.
 - Graduation proposals do not change `autonomy_policies`; the owner must use the existing owner-only policy endpoint to apply a level change.
 - The owner must supply the master Excel/tax workbook, Tally/Zoho format specs and accountant sign-off before a real export can be enabled.
