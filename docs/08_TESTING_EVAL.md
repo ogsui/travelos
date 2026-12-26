@@ -924,8 +924,9 @@ covers both the explicit URL path and the embedded CLI path.
 ## Failure-injection and speed gates (measured on synthetic data)
 `travelos reliability-check` runs the deterministic harness in `src/travelos/reliability.py`
 against the synthetic supplier simulator and channel guards: supplier timeout, partial leg failure,
-sold-out, controlled price drift, hold expiry, oversized inbound body and naive timestamp. Injected
-faults produce typed failures while healthy offers remain; the baseline is committed at
+sold-out, controlled price drift, hold expiry, oversized inbound body, naive timestamp, worker crash
+mid-booking replay, duplicate cancellation replay, rate-limiter exhaustion and mixed-currency money
+addition. Injected faults produce typed results while healthy offers remain; the baseline is committed at
 `data/eval/results/reliability_v1.json` and enforced by `travelos reliability-check --check` in CI.
 `python -m travelos.replay.cli --count 20 --output-dir <dir>` produces real quote PDFs and a
 `replay_report.json` with `p95_seconds`. Passing `--reliability-report` and `--replay-report` to

@@ -42,10 +42,34 @@
       "injected": true,
       "handled": true,
       "detail": "naive timestamp rejected with typed ChannelValidationError"
+    },
+    {
+      "name": "worker_crash_mid_booking",
+      "injected": true,
+      "handled": true,
+      "detail": "booking replay with the same key returns the original reference"
+    },
+    {
+      "name": "duplicate_cancel_replay",
+      "injected": true,
+      "handled": true,
+      "detail": "duplicate cancellation event returns the stored money split"
+    },
+    {
+      "name": "rate_limiter_exhaustion",
+      "injected": true,
+      "handled": true,
+      "detail": "ceiling returns typed denial with Retry-After, then recovers after the window"
+    },
+    {
+      "name": "mixed_currency_money",
+      "injected": true,
+      "handled": true,
+      "detail": "mixed-currency addition rejected with typed validation error"
     }
   ],
-  "injected": 7,
-  "handled": 7,
-  "total": 7,
+  "injected": 11,
+  "handled": 11,
+  "total": 11,
   "passed": true
 }

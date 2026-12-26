@@ -23,6 +23,10 @@ def test_failure_injection_is_deterministic_and_handles_all_cases() -> None:
         "supplier_price_change",
         "oversized_payload",
         "clock_skew",
+        "worker_crash_mid_booking",
+        "duplicate_cancel_replay",
+        "rate_limiter_exhaustion",
+        "mixed_currency_money",
     } <= names
     assert all(case["handled"] for case in first["cases"])
     assert all(case["injected"] for case in first["cases"])

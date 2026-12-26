@@ -16,9 +16,19 @@ from typing import Any
 
 from travelos.channels.service import ChannelService, ChannelValidationError, InboundMessage
 from travelos.core.clock import ManualClock
+from travelos.core.errors import CurrencyMismatchError
 from travelos.core.ids import uuid7
+from travelos.core.money import Money
 from travelos.resources import resource_dir
-from travelos.suppliers.models import FailureCode, HoldRequest, SearchLeg, SupplierSearchQuery
+from travelos.security.rate_limit import InMemoryRateLimitStore
+from travelos.suppliers.models import (
+    BookingRequest,
+    CancelRequest,
+    FailureCode,
+    HoldRequest,
+    SearchLeg,
+    SupplierSearchQuery,
+)
 from travelos.suppliers.simulator import SupplierSimulator
 
 DEFAULT_OUTPUT = Path("data/eval/results/reliability_v1.json")
@@ -194,6 +204,91 @@ def run_failure_injection() -> dict[str, Any]:
             True,
             skew_handled,
             "naive timestamp rejected with typed ChannelValidationError",
+        )
+    )
+
+    # Worker crash / replay after booking: the same idempotency key must return
+    # the same supplier booking instead of double-booking.
+    booking_key = f"synthetic-book-{uuid7().hex}"
+    booking = (
+        simulator.book(BookingRequest(hold_id=hold.hold_id, idempotency_key=booking_key))
+        if hold is not None
+        else None
+    )
+    booking_replay = (
+        simulator.book(BookingRequest(hold_id=hold.hold_id, idempotency_key=booking_key))
+        if hold is not None
+        else None
+    )
+    cases.append(
+        _case(
+            "worker_crash_mid_booking",
+            booking is not None,
+            booking is not None
+            and booking_replay is not None
+            and booking_replay.booking_ref == booking.booking_ref,
+            "booking replay with the same key returns the original reference",
+        )
+    )
+
+    cancel_key = f"synthetic-cancel-{uuid7().hex}"
+    cancel = (
+        simulator.cancel(CancelRequest(booking_ref=booking.booking_ref, idempotency_key=cancel_key))
+        if booking is not None
+        else None
+    )
+    cancel_replay = (
+        simulator.cancel(CancelRequest(booking_ref=booking.booking_ref, idempotency_key=cancel_key))
+        if booking is not None
+        else None
+    )
+    cases.append(
+        _case(
+            "duplicate_cancel_replay",
+            cancel is not None,
+            cancel is not None
+            and cancel_replay is not None
+            and cancel_replay.booking_ref == cancel.booking_ref
+            and cancel_replay.refund_paise == cancel.refund_paise,
+            "duplicate cancellation event returns the stored money split",
+        )
+    )
+
+    class _Clock:
+        def __init__(self) -> None:
+            self.value = 1_000.0
+
+        def __call__(self) -> float:
+            return self.value
+
+    limiter_clock = _Clock()
+    store = InMemoryRateLimitStore(clock=limiter_clock)
+    key = "synthetic-rate-limit-key"
+    for _ in range(3):
+        assert store.check(key, limit=3, window_seconds=60).allowed is True
+    exhausted = store.check(key, limit=3, window_seconds=60)
+    limiter_clock.value += 61.0
+    recovered = store.check(key, limit=3, window_seconds=60)
+    cases.append(
+        _case(
+            "rate_limiter_exhaustion",
+            not exhausted.allowed,
+            not exhausted.allowed and exhausted.retry_after >= 1 and recovered.allowed is True,
+            "ceiling returns typed denial with Retry-After, then recovers after the window",
+        )
+    )
+
+    try:
+        _ = Money(100, "INR") + Money(100, "USD")
+        mixed_handled = False
+    except CurrencyMismatchError:
+        mixed_handled = True
+    cases.append(
+        _case(
+            "mixed_currency_money",
+            True,
+            mixed_handled,
+            "mixed-currency addition rejected with typed validation error",
         )
     )
 
