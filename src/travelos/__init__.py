@@ -5,7 +5,8 @@ from __future__ import annotations
 from travelos.core.config import Mode, Settings, get_settings, reset_settings_cache
 from travelos.resources import resolve_resource_path, resource_dir, resource_path
 
-__version__ = "0.1.0"
+__version__ = "0.0.1"
+__version_name__ = "Blueprint"
 
 __all__ = [
     "Mode",
@@ -13,6 +14,7 @@ __all__ = [
     "TravelOSClient",
     "TravelOSClientError",
     "__version__",
+    "__version_name__",
     "create_app",
     "get_settings",
     "reset_settings_cache",

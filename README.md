@@ -47,7 +47,7 @@ with TravelOSClient("https://api.example.test") as client:
 The wheel bundles prompts, JSON Schemas, synthetic/eval fixtures, example config and Alembic
 migrations. Owner files in your working directory (`config/business_rules.yaml`, `prompts/`, `data/`)
 override bundled defaults. A container image is published to GitHub Packages
-(`ghcr.io/ogsui/travelos:v0.1.0`). See [docs/PACKAGING.md](docs/PACKAGING.md) for the CLI, PEP 561
+(`ghcr.io/ogsui/travelos:v0.0.1`, version name **Blueprint**). See [docs/PACKAGING.md](docs/PACKAGING.md) for the CLI, PEP 561
 typing, migrations and publishing details.
 
 ## Quickstart with Docker

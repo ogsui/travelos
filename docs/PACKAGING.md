@@ -1,5 +1,7 @@
 # Installing and using TravelOS as a package (task 041 / OSS distribution)
 
+Current version: **0.0.1 "Blueprint"** (`__version__` / `__version_name__`, also exposed in `GET /health` and `travelos --version`).
+
 TravelOS is a typed, MIT-licensed Python 3.12 package with bundled prompts, schemas, synthetic
 fixtures, example configuration and Alembic migrations. It can be installed from a wheel or
 published to PyPI and used as a library or through the `travelos` CLI.
@@ -8,7 +10,7 @@ published to PyPI and used as a library or through the `travelos` CLI.
 Each release publishes `ghcr.io/ogsui/travelos:<tag>` (and `:latest`) to GitHub Packages:
 ```sh
 echo "<PAT with read:packages>" | docker login ghcr.io -u <user> --password-stdin
-docker pull ghcr.io/ogsui/travelos:v0.1.0
+docker pull ghcr.io/ogsui/travelos:v0.0.1
 ```
 For local builds: `docker build -t travelos:local .`.
 

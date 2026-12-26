@@ -9,7 +9,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
-from travelos import __version__
+from travelos import __version__, __version_name__
 from travelos.core.config import Mode, Settings
 from travelos.observability.metrics import render_prometheus
 from travelos.pilot.service import PilotService
@@ -21,6 +21,7 @@ class HealthResponse(BaseModel):
     status: Literal["ok"] = "ok"
     service: str
     version: str
+    version_name: str = __version_name__
     mode: Mode
 
 
@@ -86,7 +87,12 @@ def health(request: Request) -> HealthResponse:
     """Liveness: the process is up and serving requests."""
 
     settings = _settings(request)
-    return HealthResponse(service=settings.app_name, version=__version__, mode=settings.mode)
+    return HealthResponse(
+        service=settings.app_name,
+        version=__version__,
+        version_name=__version_name__,
+        mode=settings.mode,
+    )
 
 
 @router.get("/ready", response_model=ReadyResponse)

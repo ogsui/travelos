@@ -19,7 +19,9 @@ All notable changes to this project are documented here. The format follows
   `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, GitHub issue/PR templates, Dependabot
   configuration and automated hygiene checks (`tests/unit/test_oss_hygiene.py`).
 
-## [0.1.0] - 2026-12-23
+Version naming: `0.0.1` carries the codename **Blueprint** (exposed as `__version_name__` and in `/health`). An earlier `v0.1.0` GitHub Release remains published; code versioning restarts at `0.0.1` per owner request and the next tag should be `v0.0.1`.
+
+## [0.0.1] - 2026-12-26 — Blueprint
 ### Added
 - Tasks 001–040: foundation (settings/modes, audit, workflows, approvals, LLM gateway, synthetic
   fixtures), CRM and consent, channels, inquiry parsing, supplier/competitor snapshots, deterministic
@@ -40,5 +42,5 @@ All notable changes to this project are documented here. The format follows
   docs, authorized accounts and credentials. Development and tests use synthetic data in
   `MODE=test`; real customer data and real sending/money movement require explicit owner sign-off.
 
-[Unreleased]: https://github.com/ogsui/travelos/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/ogsui/travelos/releases/tag/v0.1.0
+[Unreleased]: https://github.com/ogsui/travelos/compare/v0.0.1...HEAD
+[0.0.1]: https://github.com/ogsui/travelos/releases/tag/v0.1.0

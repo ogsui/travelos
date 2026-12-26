@@ -6,7 +6,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from travelos import __version__
+from travelos import __version__, __version_name__
 from travelos.api.app import create_app
 from travelos.core.config import Mode, Settings
 from travelos.security.encryption import StaticKeyProvider, set_key_provider
@@ -22,6 +22,7 @@ def test_health(client: TestClient) -> None:
         "status": "ok",
         "service": "TravelOS",
         "version": __version__,
+        "version_name": __version_name__,
         "mode": "test",
     }
 

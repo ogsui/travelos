@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from travelos import __version__, resource_dir, resource_path
+from travelos import __version__, __version_name__, resource_dir, resource_path
 from travelos.cli import main as cli_main
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,6 +19,8 @@ def test_package_metadata_is_distributable() -> None:
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     project = pyproject["project"]
     assert project["name"] == "travelos"
+    assert __version__ == "0.0.1"
+    assert __version_name__ == "Blueprint"
     assert project["version"] == __version__
     assert project["license"] == "MIT"
     assert "LICENSE" in project["license-files"]
@@ -97,7 +99,9 @@ def test_public_cli_version_help_and_eval(capsys: pytest.CaptureFixture[str]) ->
     with pytest.raises(SystemExit) as version:
         cli_main(["--version"])
     assert version.value.code == 0
-    assert __version__ in capsys.readouterr().out
+    version_out = capsys.readouterr().out
+    assert __version__ in version_out
+    assert __version_name__ in version_out
 
     with pytest.raises(SystemExit) as help_exit:
         cli_main(["--help"])
@@ -151,6 +155,7 @@ def test_public_cli_inspection_commands(capsys: pytest.CaptureFixture[str]) -> N
     status_text = capsys.readouterr().out
     assert "mode=test" in status_text
     assert __version__ in status_text
+    assert __version_name__ in status_text
     assert "ENCRYPTION_KEY" not in status_text
 
 
@@ -164,3 +169,4 @@ def test_package_json_metadata_is_valid() -> None:
     for app in ("dashboard", "site"):
         meta = json.loads((ROOT / "web" / app / "package.json").read_text(encoding="utf-8"))
         assert meta["license"] == "MIT"
+        assert meta["version"] == __version__

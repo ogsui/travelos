@@ -7,7 +7,7 @@ import inspect
 from collections.abc import Sequence
 from typing import Any
 
-from travelos import __version__
+from travelos import __version__, __version_name__
 
 SIMPLE_COMMANDS: dict[str, tuple[str, str]] = {
     "seed": ("Synthetic fixtures and autonomy policies", "travelos.admin.seed"),
@@ -78,7 +78,7 @@ def _status(_args: argparse.Namespace) -> int:
     from travelos.core.config import get_settings
 
     settings = get_settings()
-    print(f"travelos {__version__}")
+    print(f'travelos {__version__} "{__version_name__}"')
     print(f"mode={settings.mode.value} environment={settings.environment}")
     print(f"kill_switches={','.join(settings.kill_switches.enabled()) or 'none'}")
     return 0
@@ -90,7 +90,9 @@ def _parser() -> argparse.ArgumentParser:
         description="TravelOS — AI-assisted operating system for a travel agency. "
         "Development uses MODE=test and synthetic data only.",
     )
-    parser.add_argument("--version", action="version", version=f"travelos {__version__}")
+    parser.add_argument(
+        "--version", action="version", version=f'travelos {__version__} "{__version_name__}"'
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     serve = sub.add_parser("serve", help="Run the FastAPI application with uvicorn")
@@ -123,7 +125,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.print_help()
         raise SystemExit(0)
     if command == "--version":
-        print(f"travelos {__version__}")
+        print(f'travelos {__version__} "{__version_name__}"')
         raise SystemExit(0)
     if command == "serve":
         args = parser.parse_args(raw)

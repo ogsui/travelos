@@ -17,7 +17,7 @@ from importlib import metadata
 from pathlib import Path
 from typing import Any
 
-from travelos import __version__
+from travelos import __version__, __version_name__
 from travelos.resources import in_source_checkout
 
 NOASSERTION: list[dict[str, Any]] = [{"license": {"name": "NOASSERTION"}}]
@@ -98,6 +98,7 @@ def build_sbom(*, root: Path | None = None) -> dict[str, Any]:
                 "version": __version__,
                 "purl": f"pkg:pypi/travelos@{__version__}",
                 "licenses": [{"expression": "MIT"}],
+                "properties": [{"name": "travelos:version_name", "value": __version_name__}],
             },
             "tools": [{"name": "travelos.sbom", "version": __version__}],
         },
