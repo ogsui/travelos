@@ -7,6 +7,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from travelos import __version__
 from travelos.core.config import Settings
 
 DEFAULT_OUTPUT = Path("docs/API_REFERENCE.md")
@@ -74,7 +75,7 @@ def render_api_reference() -> str:
         "Do not edit by hand; run `travelos api-reference --check` in CI to keep it current.",
         "",
         f"Service: **{info.get('title', 'TravelOS')}** · Version: "
-        f"**{info.get('version', '0.1.0')}** · Paths: **{len(schema.get('paths', {}))}**",
+        f"**{info.get('version', __version__)}** · Paths: **{len(schema.get('paths', {}))}**",
         "",
         "Authentication: `POST /auth/login` returns an access token; send it as "
         "`Authorization: Bearer <token>` on protected routes. Every route is tenant-scoped "
