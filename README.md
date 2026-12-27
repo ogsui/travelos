@@ -10,6 +10,12 @@ coding agents under the agency owner's direction. The owner owns business rules,
 legal/privacy basis and go-live decisions; the system drafts, calculates and records — people
 decide and act. Development and tests use synthetic data in `MODE=test`.
 
+*My role (the coding agent):* I specified the schema contracts, integer-paise money invariants,
+approval ceilings, fail-closed modes/kill switches, auditability and eval/test harnesses; I reviewed
+every diff against those contracts and can defend the deterministic money, approval and gateway
+designs. I did **not** specify margins, tax rates, retention periods, legal wording or real provider
+integrations — those are owner/accountant/counsel decisions.
+
 ## How the system works
 
 ```mermaid
@@ -37,13 +43,14 @@ flowchart LR
 | Reliability (failure injection) | supplier/scraper failures never block a quote | 11/11 injected faults handled | PASS |
 | Speed | p95 draft quote < 10 min | 1.72 s over 20/20 synthetic quotes | PASS |
 | Parser (provider accuracy) | >= 95% required-field accuracy on 2–3 approved models | no provider run yet | **not measured** |
-| Parser (harder 240-case stress set) | Hinglish, vague dates, changed plans; 60 locked holdout | synthetic set generated; provider run pending | **not measured** |
+| Parser (60 hand-written holdout) | varied Hinglish, vague dates, ranges, multi-message corrections | 60 hand-authored cases validated; provider run pending | **not measured** |
+| Parser (240-case smoke set) | template-generated eval plumbing check | 240 cases generated/gold-validated; not a stress test | **smoke only** |
 | Human reply review | >= 95% approved unchanged over 100 drafts | no human review recorded | **not measured** |
 | Pricing / price tolerance | 0 unit failures; staff within owner tolerance | unit tests green; tolerance not supplied | **not measured** |
 
 Numbers come only from deterministic synthetic runs in CI (`python -m travelos.eval.runner`);
-nothing is estimated from model memory. See `docs/08_TESTING_EVAL.md`, `data/eval/` and
-`data/eval/results/stress_set_manifest.json`.
+nothing is estimated from model memory. See `docs/08_TESTING_EVAL.md`, `data/eval/`,
+`data/eval/results/smoke_set_manifest.json` and `data/eval/results/holdout_manifest.json`.
 
 ## Two design decisions
 
@@ -154,7 +161,8 @@ python -m travelos.eval.runner
 python -m travelos.security.scan
 travelos db-check
 travelos reliability-check --check
-travelos stress-set --check
+travelos smoke-set --check
+travelos holdout-set --check
 # Web apps (Node 22+):
 npm --prefix web/dashboard run lint && npm --prefix web/dashboard run test && npm --prefix web/dashboard run build
 npm --prefix web/site run lint && npm --prefix web/site run test && npm --prefix web/site run build

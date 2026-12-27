@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "hand_written_holdout",
+  "case_count": 60,
+  "file_sha256": "b2aec78239839d76f62bc292a4fcd06e606a9bd07ba307096f486cd683988096",
+  "synthetic": true,
+  "human_validated": false,
+  "independent_authorship": false,
+  "note": "60 hand-written varied cases; ideally authored by people who have not seen the prompt. This set was written by the coding agent, so independent human review is required before claiming a real accuracy baseline. Never tune prompts on these IDs."
+}

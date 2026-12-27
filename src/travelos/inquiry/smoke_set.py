@@ -1,9 +1,9 @@
-"""Deterministic 240-case synthetic inquiry stress set with locked holdout.
+"""Deterministic 240-case synthetic inquiry smoke set.
 
-Heavy on Hinglish, vague dates and changed plans. All labels are synthetic and
-generated from the templates below; they are *not* human-validated real
-customer messages. Provider-mode accuracy and failures remain unmeasured until
-an owner-approved no-training model is run against this set.
+This is a *smoke test* for eval plumbing, not a stress set and not a holdout.
+All labels are generated from templates with obviously synthetic values; real
+parsing accuracy comes from the hand-written 60-case holdout
+(``data/eval/inquiry_holdout_60.jsonl``) run in provider mode.
 """
 
 from __future__ import annotations
@@ -18,11 +18,11 @@ from typing import Any
 
 from travelos.inquiry.requirement import Requirement
 
-STRESS_COUNT = 240
+SMOKE_COUNT = 240
 CATEGORY_COUNT = 40
-HOLDOUT_COUNT = STRESS_COUNT // 4
 DEFAULT_SEED = 20261227
-DEFAULT_OUTPUT = Path("data/eval/inquiry_stress_240.jsonl")
+DEFAULT_OUTPUT = Path("data/eval/inquiry_smoke_240.jsonl")
+LAKH_IN_PAISE = 10_000_000  # 1 lakh INR = 100,000 rupees = 10,000,000 paise
 
 _DESTINATIONS = ("Goa", "Jaipur", "Kerala", "Udaipur", "Shimla", "Andaman")
 _ORIGINS = ("Mumbai", "Delhi", "Bengaluru", "Hyderabad", "Chennai")
@@ -50,9 +50,8 @@ def _build_case(
             if quote not in message:
                 raise ValueError(f"{category}: quote {quote!r} for {field} not in message")
     return {
-        "id": f"stress_{category}_{index + 1:03d}",
+        "id": f"smoke_{category}_{index + 1:03d}",
         "category": category,
-        "stress_category": category,
         "language": language,
         "channel": channel,
         "message": message,
@@ -60,13 +59,12 @@ def _build_case(
         "evidence": {key: list(quotes) for key, quotes in evidence.items()},
         "ambiguous_fields": list(ambiguous),
         "notes": notes,
-        "holdout": index % 4 == 3,
         "synthetic": True,
     }
 
 
-def build_stress_cases(*, seed: int = DEFAULT_SEED) -> list[dict[str, Any]]:
-    """Return 240 deterministic, obviously synthetic stress cases."""
+def build_smoke_cases(*, seed: int = DEFAULT_SEED) -> list[dict[str, Any]]:
+    """Return 240 deterministic, obviously synthetic smoke cases."""
 
     rng = random.Random(seed)
     cases: list[dict[str, Any]] = []
@@ -89,7 +87,7 @@ def build_stress_cases(*, seed: int = DEFAULT_SEED) -> list[dict[str, Any]]:
                     "destinations": [dest],
                     "start_date": date.fromisoformat(when),
                     "adults": adults,
-                    "budget_paise": budget * 100_000,
+                    "budget_paise": budget * LAKH_IN_PAISE,
                 },
                 {
                     "trip_type": ("flight",),
@@ -224,7 +222,7 @@ def build_stress_cases(*, seed: int = DEFAULT_SEED) -> list[dict[str, Any]]:
                     "destinations": [dest],
                     "start_date": date.fromisoformat(when),
                     "adults": adults,
-                    "budget_paise": budget * 100_000,
+                    "budget_paise": budget * LAKH_IN_PAISE,
                     "preferences": ["veg food", "window seat", "direct flight"],
                 },
                 {
@@ -276,67 +274,58 @@ def build_stress_cases(*, seed: int = DEFAULT_SEED) -> list[dict[str, Any]]:
         )
         index += 1
 
-    assert len(cases) == STRESS_COUNT
-    assert sum(1 for case in cases if case["holdout"]) == HOLDOUT_COUNT
+    assert len(cases) == SMOKE_COUNT
     return cases
 
 
-def render_stress_jsonl(cases: list[dict[str, Any]]) -> str:
+def render_smoke_jsonl(cases: list[dict[str, Any]]) -> str:
     return "".join(json.dumps(case, ensure_ascii=False, sort_keys=True) + "\n" for case in cases)
 
 
 def build_manifest(cases: list[dict[str, Any]], file_hash: str) -> dict[str, Any]:
-    holdout = [case["id"] for case in cases if case["holdout"]]
     return {
         "version": 1,
+        "kind": "smoke_test",
         "seed": DEFAULT_SEED,
         "synthetic": True,
         "human_validated": False,
         "note": (
-            "Synthetic labels from templates; not human-validated real Hinglish. "
-            "Provider-mode accuracy and failures remain unmeasured until an owner-approved "
-            "no-training model is run. Holdout IDs must never be used for prompt tuning."
+            "Template-generated smoke test for eval plumbing only; not a stress set, "
+            "not a holdout, and not human-validated real Hinglish. Use "
+            "data/eval/inquiry_holdout_60.jsonl for provider-mode accuracy."
         ),
         "case_count": len(cases),
-        "tune_count": len(cases) - len(holdout),
-        "holdout_count": len(holdout),
-        "holdout_ids_sha256": hashlib.sha256("\n".join(holdout).encode("utf-8")).hexdigest(),
         "file_sha256": file_hash,
-        "categories": sorted({case["stress_category"] for case in cases}),
+        "categories": sorted({case["category"] for case in cases}),
     }
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--check", action="store_true", help="Fail if the stress set is stale")
+    parser.add_argument("--check", action="store_true", help="Fail if the smoke set is stale")
     args = parser.parse_args(argv)
 
-    text = render_stress_jsonl(build_stress_cases())
+    text = render_smoke_jsonl(build_smoke_cases())
     if args.check:
         existing = args.output.read_text(encoding="utf-8") if args.output.is_file() else None
         if existing != text:
             print(
-                f"Stress set is stale or missing: run `travelos stress-set` to update {args.output}"
+                f"Smoke set is stale or missing: run `travelos smoke-set` to update {args.output}"
             )
             return 1
-        print(f"Stress set is current: {args.output}")
+        print(f"Smoke set is current: {args.output}")
         return 0
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(text, encoding="utf-8")
-    manifest_path = args.output.parent / "results" / "stress_set_manifest.json"
+    manifest_path = args.output.parent / "results" / "smoke_set_manifest.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest = build_manifest(
-        build_stress_cases(), hashlib.sha256(text.encode("utf-8")).hexdigest()
-    )
+    manifest = build_manifest(build_smoke_cases(), hashlib.sha256(text.encode("utf-8")).hexdigest())
     manifest_path.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
-    print(
-        f"Wrote {args.output} ({manifest['tune_count']} tune / "
-        f"{manifest['holdout_count']} holdout) and {manifest_path}"
-    )
+    print(f"Wrote {args.output} ({manifest['case_count']} cases) and {manifest_path}")
     return 0
 
 

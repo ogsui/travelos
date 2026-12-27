@@ -53,8 +53,10 @@ jobs:
       - name: Failure injection baseline
         run: travelos reliability-check --check
 
-      - name: Synthetic stress set integrity
-        run: travelos stress-set --check
+      - name: Synthetic smoke set and hand-written holdout integrity
+        run: |
+          travelos smoke-set --check
+          travelos holdout-set --check
 
       - name: Synthetic replay timing and measured eval gates
         run: |

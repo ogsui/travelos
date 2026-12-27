@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "kind": "smoke_test",
+  "seed": 20261227,
+  "synthetic": true,
+  "human_validated": false,
+  "note": "Template-generated smoke test for eval plumbing only; not a stress set, not a holdout, and not human-validated real Hinglish. Use data/eval/inquiry_holdout_60.jsonl for provider-mode accuracy.",
+  "case_count": 240,
+  "file_sha256": "833153f63c06acb0bfd0d7fdac28266a3101515cfb9cc083a8925c6807af3f87",
+  "categories": [
+    "ambiguous_party",
+    "changed_plans",
+    "hinglish_mixed",
+    "mixed_contact_urgency",
+    "preferences_and_budget",
+    "vague_dates"
+  ]
+}

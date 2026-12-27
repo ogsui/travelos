@@ -9,7 +9,8 @@ All notable changes to this project are documented here. The format follows
 - UUIDv7 IDs are now strictly monotonic within the same millisecond (RFC 9562 `rand_a` counter), eliminating rare reverse-ordering of audit rows written in one transaction.
 
 ### Added
-- 240-case synthetic inquiry stress set (`travelos stress-set`) with 60 locked holdout cases, manifest hashes and gold validation; README restructured around a Mermaid flow, honest measured-vs-unmeasured results table and two design decisions.
+- 240-case template-generated **smoke set** (`travelos smoke-set`, corrected lakh multiplier: 3 lakh == 30,000,000 paise) plus 60 **hand-written varied holdout** cases (`travelos holdout-set`) with manifests and gold validation; README restructured with a Mermaid flow, honest results table, two design decisions and an explicit agent-role statement.
+- Provider-mode accuracy, cost, latency and failure publication remain pending owner-approved no-training models and privacy sign-off.
 - Read-only `/operations` dashboard and `GET /bookings` (CRM_READ) showing stored bookings and invoices with per-role `403` degradation and no write controls.
 - Live-mode readiness probes (PostgreSQL `SELECT 1`, Redis `PING`) and a Prometheus text `/metrics` endpoint backed by unlabelled integer HTTP counters/durations.
 - CI database verifier (`travelos db-check`): migration upgrade/downgrade/upgrade roundtrip and encryption-at-rest check on embedded PostgreSQL or a configured database.
