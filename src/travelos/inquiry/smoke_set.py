@@ -74,7 +74,7 @@ def build_smoke_cases(*, seed: int = DEFAULT_SEED) -> list[dict[str, Any]]:
         when, adults, budget = rng.choice(_DATES), rng.randint(1, 6), rng.randint(1, 5)
         message = (
             f"Hi bhai, {origin} se {dest} {when} ko flight chahiye, "
-            f"{adults} adults, budget approx {budget} lakh."
+            f"{adults} adults, budget {budget} lakh."
         )
         cases.append(
             _build_case(

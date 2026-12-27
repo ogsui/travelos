@@ -931,7 +931,10 @@ covers both the explicit URL path and the embedded CLI path.
   "2-2.5 lakh tak", ranges that must not be averaged, and corrections across several messages.
   Ideally authored by people who have never seen the prompt; this set was written by the coding
   agent, so `human_validated: false` and `independent_authorship: false` until reviewed.
-  Manifest: `data/eval/results/holdout_manifest.json`. Never tune prompts on holdout IDs.
+  Manifest: `data/eval/results/holdout_manifest.json` (`frozen: true`, `rules_version: 1`,
+  `file_sha256`, `rules_sha256`, 7 rule-corrections applied). Label rules live in
+  `docs/HOLDOUT_LABEL_RULES.md`; `docs/HOLDOUT_AUTHORING_BRIEF.md` is the brief for an independent
+  author who has not seen the prompt (still outstanding). Never tune prompts on holdout IDs.
 - Provider accuracy, silent assumptions, cost and latency remain **not measured** until 2–3
   owner-approved no-training models are run via
   `python -m travelos.inquiry.eval --mode provider --gold data/eval/inquiry_holdout_60.jsonl`

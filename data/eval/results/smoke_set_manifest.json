@@ -6,7 +6,7 @@
   "human_validated": false,
   "note": "Template-generated smoke test for eval plumbing only; not a stress set, not a holdout, and not human-validated real Hinglish. Use data/eval/inquiry_holdout_60.jsonl for provider-mode accuracy.",
   "case_count": 240,
-  "file_sha256": "833153f63c06acb0bfd0d7fdac28266a3101515cfb9cc083a8925c6807af3f87",
+  "file_sha256": "362e0f8010d6077772e97765d58bbfd1622a7165575f7903a19efd8e96cc77a9",
   "categories": [
     "ambiguous_party",
     "changed_plans",

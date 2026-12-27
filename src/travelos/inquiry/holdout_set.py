@@ -108,10 +108,10 @@ HANDWRITTEN_CASES: tuple[dict[str, Any], ...] = (
         "language": "hinglish",
         "channel": "whatsapp",
         "message": "New year ke around koi beach, sirf 2-3 din, hum dono aur mummy papa.",
-        "fields": {"destinations": ["beach"], "adults": 4},
-        "evidence": {"destinations": ("beach",), "adults": ("hum dono aur mummy papa",)},
-        "ambiguous": ("trip_type", "start_date", "end_date"),
-        "notes": "Generic destination, implicit party.",
+        "fields": {"adults": 4},
+        "evidence": {"adults": ("hum dono aur mummy papa",)},
+        "ambiguous": ("trip_type", "destinations", "start_date", "end_date"),
+        "notes": "Generic category 'beach' is not a destination; implicit 4 adults.",
     },
     {
         "category": "festival_vague",
@@ -150,10 +150,10 @@ HANDWRITTEN_CASES: tuple[dict[str, Any], ...] = (
         "language": "hinglish",
         "channel": "whatsapp",
         "message": "Eid ke aas paas family trip, 6 log, GOA ya Kerala, abhi soch rahe hain.",
-        "fields": {"adults": 6, "destinations": ["GOA", "Kerala"]},
-        "evidence": {"adults": ("6 log",), "destinations": ("GOA", "Kerala")},
-        "ambiguous": ("trip_type", "start_date", "end_date"),
-        "notes": "Two candidate destinations, both asserted.",
+        "fields": {"adults": 6},
+        "evidence": {"adults": ("6 log",)},
+        "ambiguous": ("trip_type", "destinations", "start_date", "end_date"),
+        "notes": "Undecided alternatives are not asserted destinations.",
     },
     {
         "category": "festival_vague",
@@ -245,10 +245,10 @@ HANDWRITTEN_CASES: tuple[dict[str, Any], ...] = (
         "language": "hinglish",
         "channel": "whatsapp",
         "message": "Budget 2 lakh rakhna.\nActually 3 lakh tak chalega, 2-2.5 lakh prefer karenge.\nFinal: 3 lakh max.",
-        "fields": {"budget_paise": 30_000_000},
-        "evidence": {"budget_paise": ("3 lakh",)},
-        "ambiguous": (),
-        "notes": "Hand-written expected value: 3 lakh == 30_000_000 paise.",
+        "fields": {},
+        "evidence": {},
+        "ambiguous": ("budget_paise",),
+        "notes": "Upper bound ('max') on the final message; never convert to an exact paise value.",
     },
     {
         "category": "multi_message_correction",
@@ -417,14 +417,10 @@ HANDWRITTEN_CASES: tuple[dict[str, Any], ...] = (
         "language": "hinglish",
         "channel": "whatsapp",
         "message": "Dono families together: 4 adults aur 3 kids, 8-12 saal, Jaipur.",
-        "fields": {"destinations": ["Jaipur"], "adults": 4, "children_ages": [8, 12]},
-        "evidence": {
-            "destinations": ("Jaipur",),
-            "adults": ("4 adults",),
-            "children_ages": ("8", "12"),
-        },
-        "ambiguous": ("trip_type", "start_date", "end_date"),
-        "notes": "Age range, only endpoints asserted.",
+        "fields": {"destinations": ["Jaipur"], "adults": 4},
+        "evidence": {"destinations": ("Jaipur",), "adults": ("4 adults",)},
+        "ambiguous": ("trip_type", "children_ages", "start_date", "end_date"),
+        "notes": "Age range with unknown per-child ages: no invented children_ages.",
     },
     {
         "category": "implicit_party",
@@ -487,20 +483,14 @@ HANDWRITTEN_CASES: tuple[dict[str, Any], ...] = (
         "language": "hinglish",
         "channel": "whatsapp",
         "message": "3 lakh tak ka package chahiye, Goa, 2 adults.",
-        "fields": {
-            "trip_type": "package",
-            "destinations": ["Goa"],
-            "adults": 2,
-            "budget_paise": 30_000_000,
-        },
+        "fields": {"trip_type": "package", "destinations": ["Goa"], "adults": 2},
         "evidence": {
             "trip_type": ("package",),
             "destinations": ("Goa",),
             "adults": ("2 adults",),
-            "budget_paise": ("3 lakh",),
         },
-        "ambiguous": (),
-        "notes": "3 lakh == 30_000_000 paise (hand-written).",
+        "ambiguous": ("budget_paise",),
+        "notes": "'3 lakh tak' is an upper bound, not an exact budget.",
     },
     {
         "category": "money_ranges",
@@ -537,14 +527,10 @@ HANDWRITTEN_CASES: tuple[dict[str, Any], ...] = (
         "language": "en",
         "channel": "email",
         "message": "Hard cap 4 lakh INR total for 4 adults, Kerala.",
-        "fields": {"destinations": ["Kerala"], "adults": 4, "budget_paise": 40_000_000},
-        "evidence": {
-            "destinations": ("Kerala",),
-            "adults": ("4 adults",),
-            "budget_paise": ("4 lakh",),
-        },
-        "ambiguous": (),
-        "notes": "4 lakh == 40_000_000 paise.",
+        "fields": {"destinations": ["Kerala"], "adults": 4},
+        "evidence": {"destinations": ("Kerala",), "adults": ("4 adults",)},
+        "ambiguous": ("budget_paise",),
+        "notes": "Hard cap is an upper bound, not an exact budget.",
     },
     {
         "category": "money_ranges",
@@ -858,10 +844,10 @@ HANDWRITTEN_CASES: tuple[dict[str, Any], ...] = (
         "language": "hinglish",
         "channel": "whatsapp",
         "message": "Diwali ke aas paas hum dono aur mummy papa, 2-2.5 lakh tak, Goa ya Kerala.",
-        "fields": {"destinations": ["Goa", "Kerala"], "adults": 4},
-        "evidence": {"destinations": ("Goa", "Kerala"), "adults": ("hum dono aur mummy papa",)},
-        "ambiguous": ("budget_paise", "start_date", "end_date"),
-        "notes": "Festival window, implicit party, range budget.",
+        "fields": {"adults": 4},
+        "evidence": {"adults": ("hum dono aur mummy papa",)},
+        "ambiguous": ("destinations", "budget_paise", "start_date", "end_date"),
+        "notes": "Festival window, implicit party, undecided alternatives and range budget.",
     },
     {
         "category": "money_ranges",
@@ -1024,18 +1010,36 @@ def main(argv: list[str] | None = None) -> int:
     args.output.write_text(text, encoding="utf-8")
     manifest_path = args.output.parent / "results" / "holdout_manifest.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    rules_path = Path("docs/HOLDOUT_LABEL_RULES.md")
+    rules_hash = (
+        hashlib.sha256(rules_path.read_bytes()).hexdigest() if rules_path.is_file() else "missing"
+    )
     manifest = {
-        "version": 1,
+        "version": 2,
         "kind": "hand_written_holdout",
+        "frozen": True,
+        "frozen_at": "2026-12-27",
+        "rules_version": 1,
+        "rules_sha256": rules_hash,
         "case_count": len(build_holdout()),
         "file_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        "reviewed_by": "coding agent (all 60 labels against rules_version 1)",
+        "review_corrections": [
+            "holdout_006",
+            "holdout_009",
+            "holdout_014",
+            "holdout_026",
+            "holdout_030",
+            "holdout_033",
+            "holdout_055",
+        ],
         "synthetic": True,
         "human_validated": False,
         "independent_authorship": False,
         "note": (
-            "60 hand-written varied cases; ideally authored by people who have not seen the "
-            "prompt. This set was written by the coding agent, so independent human review is "
-            "required before claiming a real accuracy baseline. Never tune prompts on these IDs."
+            "Frozen 60-case hand-written holdout. Reviewed against docs/HOLDOUT_LABEL_RULES.md; "
+            "independent human authorship and replacement messages are still outstanding "
+            "(see docs/HOLDOUT_AUTHORING_BRIEF.md). Never tune prompts on these IDs."
         ),
     }
     manifest_path.write_text(

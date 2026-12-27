@@ -1,10 +1,24 @@
 {
-  "version": 1,
+  "version": 2,
   "kind": "hand_written_holdout",
+  "frozen": true,
+  "frozen_at": "2026-12-27",
+  "rules_version": 1,
+  "rules_sha256": "10b15e0bbc36681c3585a857fff20f003c59d1a6e04e810a641f4718f303a153",
   "case_count": 60,
-  "file_sha256": "b2aec78239839d76f62bc292a4fcd06e606a9bd07ba307096f486cd683988096",
+  "file_sha256": "e7d92d9f2328649e9a148f6ff0084ad3d35d48ead6de54bc0ceef6aa408db962",
+  "reviewed_by": "coding agent (all 60 labels against rules_version 1)",
+  "review_corrections": [
+    "holdout_006",
+    "holdout_009",
+    "holdout_014",
+    "holdout_026",
+    "holdout_030",
+    "holdout_033",
+    "holdout_055"
+  ],
   "synthetic": true,
   "human_validated": false,
   "independent_authorship": false,
-  "note": "60 hand-written varied cases; ideally authored by people who have not seen the prompt. This set was written by the coding agent, so independent human review is required before claiming a real accuracy baseline. Never tune prompts on these IDs."
+  "note": "Frozen 60-case hand-written holdout. Reviewed against docs/HOLDOUT_LABEL_RULES.md; independent human authorship and replacement messages are still outstanding (see docs/HOLDOUT_AUTHORING_BRIEF.md). Never tune prompts on these IDs."
 }
