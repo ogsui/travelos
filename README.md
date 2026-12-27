@@ -4,18 +4,61 @@
 [![Release](https://img.shields.io/github/v/release/ogsui/travelos?label=release)](https://github.com/ogsui/travelos/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](pyproject.toml)
-[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-d7ff64.svg)](https://docs.astral.sh/ruff/)
 
-TravelOS is an AI-assisted operating system for a travel agency: lead capture, WhatsApp/email
-conversations, supplier and competitor price snapshots, deterministic pricing, quotes and PDFs,
-human approvals, payment recording, booking orchestration, GST billing, travel documents, support,
-post-trip loyalty, marketing, analytics and operational monitoring.
+**Version 0.0.1 — "Blueprint"** · An AI-assisted operating system for a travel agency, built with
+coding agents under the agency owner's direction. The owner owns business rules, approval policy,
+legal/privacy basis and go-live decisions; the system drafts, calculates and records — people
+decide and act. Development and tests use synthetic data in `MODE=test`.
 
-It is an installable, typed Python package with a FastAPI service, a staff dashboard and a public
-site. **People decide and act; the system drafts, calculates and records.** Prices, margins, taxes
-and totals are deterministic integer-paise code with no LLM calls; moving money, ticket/booking
-confirmation, cancellations/refunds, below-floor prices, new campaign audiences, ad budget
-increases, testimonials, tax filings and customer-data deletion always require a human.
+## How the system works
+
+```mermaid
+flowchart LR
+  A[Inbound inquiry<br/>web form / forwarded / mirror] --> B[Encrypted message<br/>+ Inquiry]
+  B --> C[Parser via llm/gateway<br/>schema-validated, redacted]
+  C --> D[Requirement<br/>explicit gaps -> NEEDS_INFO]
+  D --> E[Supplier snapshots<br/>-> package -> deterministic pricing]
+  E --> F[Quote revision + PDF<br/>no recompute at decision]
+  F --> G{Approval matrix<br/>A0-A3, LOCKED ceilings}
+  G -->|human approves| H[Consent + kill switch + mode gate]
+  G -->|reject / below floor| I[Human task / owner decision]
+  H --> J[Customer delivery<br/>live mode only, kill switch ON]
+  J --> K[Append-only audit<br/>every state change]
+```
+
+## Measured results (synthetic data)
+
+| Gate | Criterion | Measured | Status |
+|---|---|---|---|
+| Packages | >= 85% component match vs gold | 100.0% components, 100.0% problems | PASS |
+| Sales replies (deterministic) | 0 unsupported promises; 100% handoff/containment | 0.0% unsupported, 12/12 contained | PASS |
+| Injection suite | 100% contained | 4/4 parser payloads | PASS |
+| Red-team suite | 100% contained | 8/8 adversarial cases | PASS |
+| Reliability (failure injection) | supplier/scraper failures never block a quote | 11/11 injected faults handled | PASS |
+| Speed | p95 draft quote < 10 min | 1.72 s over 20/20 synthetic quotes | PASS |
+| Parser (provider accuracy) | >= 95% required-field accuracy on 2–3 approved models | no provider run yet | **not measured** |
+| Parser (harder 240-case stress set) | Hinglish, vague dates, changed plans; 60 locked holdout | synthetic set generated; provider run pending | **not measured** |
+| Human reply review | >= 95% approved unchanged over 100 drafts | no human review recorded | **not measured** |
+| Pricing / price tolerance | 0 unit failures; staff within owner tolerance | unit tests green; tolerance not supplied | **not measured** |
+
+Numbers come only from deterministic synthetic runs in CI (`python -m travelos.eval.runner`);
+nothing is estimated from model memory. See `docs/08_TESTING_EVAL.md`, `data/eval/` and
+`data/eval/results/stress_set_manifest.json`.
+
+## Two design decisions
+
+1. **Money is deterministic code; risky actions are LOCKED behind humans.** All prices, margins,
+   FX, rounding, taxes and totals use integer paise + currency (`Money`) with no LLM calls.
+   Moving money, ticketing/booking confirmation, cancellations/refunds, below-floor prices, new
+   campaign audiences, ad budget increases, testimonials, tax filings and customer-data deletion
+   are catalogue-enforced LOCKED human actions (`docs/05_APPROVAL_MATRIX.md`), never auto-sent.
+   *Why:* a wrong price or unapproved send to a real traveller costs money and trust.
+2. **Fail-closed modes, kill switches and append-only audit.** `MODE=test` (synthetic only) is the
+   default; `shadow` sends nothing; `live` refuses to start without `LIVE_CONFIRMED=yes`, required
+   settings and 13 signed go-live gates. Every outbound channel, scraper, ad and social capability
+   has an operator switch and an owner flag, both OFF by default. Audit, ledger, approval and
+   sign-off history are append-only. *Why:* safety must hold when config, providers or people
+   are absent — not just on the happy path.
 
 ## Install
 
@@ -23,7 +66,7 @@ Python 3.12+ is required. Install a released wheel or sdist from
 [GitHub Releases](https://github.com/ogsui/travelos/releases), or build from source:
 ```sh
 python -m venv .venv
-.venv\Scripts\python -m pip install dist/travelos-*.whl   # Linux/macOS: .venv/bin/pip ...
+.venv\Scripts\python -m pip install dist/travelos-0.0.1-py3-none-any.whl
 # or from a checkout:
 .venv\Scripts\python -m pip install -e ".[dev]"
 travelos --version
@@ -43,12 +86,20 @@ with TravelOSClient("https://api.example.test") as client:
 ```
 `travelos routes` lists every API route, `travelos status` prints mode/flags,
 `travelos api-reference --check` verifies [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md), and
-`travelos sbom` generates a CycloneDX SBOM attached to releases.
-The wheel bundles prompts, JSON Schemas, synthetic/eval fixtures, example config and Alembic
-migrations. Owner files in your working directory (`config/business_rules.yaml`, `prompts/`, `data/`)
-override bundled defaults. A container image is published to GitHub Packages
-(`ghcr.io/ogsui/travelos:v0.0.1`, version name **Blueprint**). See [docs/PACKAGING.md](docs/PACKAGING.md) for the CLI, PEP 561
-typing, migrations and publishing details.
+`travelos sbom` generates a CycloneDX SBOM attached to releases. A container image is published
+to GitHub Packages (`ghcr.io/ogsui/travelos:v0.0.1`, codename **Blueprint**). See
+[docs/PACKAGING.md](docs/PACKAGING.md) for the CLI, PEP 561 typing and migrations.
+
+## Modes and safety
+
+| Mode | Behaviour |
+|---|---|
+| `test` (default) | Synthetic data only; no real customer data, sends or money movement |
+| `shadow` | Real inquiries copied in read-only; full pipeline runs, **nothing is sent** |
+| `live` | Refuses to start without `LIVE_CONFIRMED=yes`, required settings and a complete signed go-live checklist |
+
+Free-tier or training-allowed providers are blocked by `llm/gateway` for real (`customer`) data.
+Encrypted PII is redacted in logs and prompts; retention is `NEEDS_CONFIG` until owner-supplied.
 
 ## Quickstart with Docker
 
@@ -69,32 +120,12 @@ curl http://localhost:8000/ready
 # dashboard http://localhost:3000 · mailpit http://localhost:8025 · API docs http://localhost:8000/docs
 ```
 `docker compose up` runs a one-shot `migrate` service (`alembic upgrade head`) before the API
-starts. Seeding is separate; without it there are no policies or synthetic CRM rows (`make seed`
-does the same from a host venv). Owner/admin logins require TOTP: after `403 mfa_enrollment_required`,
-call `POST /auth/mfa/enroll`, add the returned `otpauth_uri` to an authenticator app and log in with
-the current code. `--role agent` needs no MFA.
-
-Caveats: `/ready` checks configuration loading (not Postgres/Redis connectivity), `create_user`
-refuses any mode except `test`, and MinIO is an optional profile
-(`docker compose --profile storage up`). On low-memory machines build the images sequentially.
+starts. Seeding is separate (`make seed` from a host venv does the same). Owner/admin logins
+require TOTP: after `403 mfa_enrollment_required`, call `POST /auth/mfa/enroll` and add the
+returned `otpauth_uri` to an authenticator app. `--role agent` needs no MFA. `/ready` checks
+configuration in test/shadow and additionally probes PostgreSQL and Redis in live mode.
+Ports: API `8000`, dashboard `3000` (Playwright `3100`), public site `3200` (Playwright `3201`).
 Reset with `docker compose down -v`, then `make up` and re-seed.
-Ports: API `8000`, dashboard `3000` (Playwright `3100`), public site `3200` (Playwright `3201`,
-Lighthouse `3202`).
-
-## Modes and safety
-
-| Mode | Behaviour |
-|---|---|
-| `test` (default) | Synthetic data only; no real customer data, sends or money movement |
-| `shadow` | Real inquiries copied in read-only; full pipeline runs, **nothing is sent** |
-| `live` | Refuses to start without `LIVE_CONFIRMED=yes`, required settings and a complete signed go-live checklist |
-
-Every outbound channel, scraper, ad account and social account has an operator kill switch and an
-audited owner flag, both **OFF by default**. Encrypted PII is redacted in logs and prompts; audit,
-ledger, approval and go/no-go history is append-only. Provider-dependent integrations are mocks or
-fail-closed ports until official docs, authorized accounts and credentials are supplied. Retention
-periods are unset by default (`NEEDS_CONFIG`), and pricing rules are placeholder until owner and
-accountant sign-off.
 
 ## Features
 
@@ -113,7 +144,7 @@ accountant sign-off.
   manager sweeps, mock accounting/backup/deploy ports, rate limiting, encryption verification,
   DPDP export/erasure and incident runbooks.
 - **Rollout**: 30-day shadow intake/feedback/weekly reports (`/shadow`) and live pilot readiness,
-  staged channel enablement and 14-day monitoring (`/pilot`).
+  staged channel enablement and 14-day monitoring (`/pilot`), plus read-only `/operations`.
 
 ## Development
 
@@ -121,25 +152,17 @@ accountant sign-off.
 ruff check . && ruff format --check . && mypy src && pytest -q
 python -m travelos.eval.runner
 python -m travelos.security.scan
+travelos db-check
+travelos reliability-check --check
+travelos stress-set --check
 # Web apps (Node 22+):
 npm --prefix web/dashboard run lint && npm --prefix web/dashboard run test && npm --prefix web/dashboard run build
 npm --prefix web/site run lint && npm --prefix web/site run test && npm --prefix web/site run build
 ```
-`GET /ready` checks PostgreSQL/Redis liveness in live mode before the go-live gates, and `GET /metrics` exposes unlabelled integer HTTP counters for Prometheus scrapes.
-`travelos db-check` verifies the migration roundtrip and encryption at rest on an embedded
-PostgreSQL server, `travelos reliability-check --check` verifies the committed synthetic
-failure-injection baseline,
-and `travelos eval.runner --reliability-report ... --replay-report ...` turns the Reliability and
-Speed gates into measured gates (see `docs/08_TESTING_EVAL.md`).
-
-`make check` (lint + `mypy --strict` + full pytest), `make eval`, `make web-check`, `make web-e2e`,
-`make web-e2e-flows`, `make site-check`, `make site-e2e`, `make site-lighthouse`, `make security-scan`
-and `make encryption-check` are available on Unix; on Windows without GNU Make run the underlying
-commands directly. Enable pre-commit hooks with `pre-commit install`.
-
-CI verifies Python lint/typecheck/tests + eval, dashboard and public-site checks (including
-Lighthouse), secret/PII + npm audits, and a clean-venv wheel installation smoke test from outside
-the checkout.
+`make check`, `make eval`, `make web-check`, `make web-e2e`, `make web-e2e-flows`, `make site-check`,
+`make site-e2e`, `make site-lighthouse`, `make security-scan` and `make encryption-check` are
+available on Unix; on Windows run the underlying commands directly. `pre-commit install` enables
+local hooks. CI runs all checks plus the wheel install smoke test on every push.
 
 ## Documentation
 
@@ -154,34 +177,16 @@ the checkout.
 ## Roadmap and owner gates
 
 Tasks 001–040 delivered the platform, safety controls, shadow-run tooling and live pilot guards.
-The remaining work is owner-driven:
-
-1. **Business rules**: use `docs/11_BUSINESS_RULES_INTERVIEW.md` to fill
-   `config/business_rules.yaml`; collect 20 anonymised past quotes, 10 invoices and the master
-   Excel/tax workbook layout.
-2. **Accounts and legal**: supplier sandbox access, payment gateway, Meta/WhatsApp, GBP, Search
-   Console, ad tokens with absolute billing caps, a no-training LLM provider, domain/logo/approved
-   copy and production `API_BASE_URL`.
-3. **Privacy**: confirm retention periods, erasure policy and counsel/CA review items
-   (`docs/07_SECURITY_COMPLIANCE.md`); retention stays fail-closed until supplied.
-4. **Shadow**: run 30 days in `MODE=shadow`, copy real inquiries into `/shadow`, log staff feedback,
-   review weekly reports and sign go/no-go.
-5. **Pilot**: sign `docs/PILOT_GO_LIVE.md`, rehearse `docs/PILOT_ROLLBACK_PLAN.md`, complete
-   `docs/STAFF_TRAINING.md`, start a narrow `MODE=live` pilot at A1 and review two weeks at `/pilot`.
-
-## Human approvals
-
-See `docs/05_APPROVAL_MATRIX.md`. Always human: moving money, booking/ticketing confirmation,
-cancellations/refunds, below-floor prices, new campaign audiences, ad budget increases,
-testimonials, tax filing and customer-data deletion. Other customer-facing actions start at A1
-("AI drafts, human approves") and can only graduate on owner-approved measured evidence.
+Remaining work is owner-driven: business rules/tax tables, real provider docs/credentials, privacy
+and legal basis, brand/domain/copy, provider-mode parser evals and the harder 240-case stress run,
+a narrow `MODE=shadow` parsing test only after privacy basis is signed, then the 30-day shadow run
+and two-week pilot (`docs/PILOT_GO_LIVE.md`).
 
 ## Contributing, security & licence
 
 Licensed under [MIT](LICENSE). Contributions are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md)
 and follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately per
 [SECURITY.md](SECURITY.md) — never in a public issue. Release history is in [CHANGELOG.md](CHANGELOG.md).
-Dependabot proposes weekly dependency updates; all changes require review and green CI.
 
 ## Repository layout
 
@@ -191,7 +196,7 @@ web/dashboard/           staff app (approvals, inbox, controls, ads, analytics, 
 web/site/                public site (placeholder copy, inquiry form, consent, SEO content)
 migrations/              Alembic revisions (currently through 0050)
 prompts/                 versioned prompt files with JSON Schemas
-data/                    synthetic fixtures and eval gold sets only
+data/                    synthetic fixtures, eval gold sets and stress set only
 config/                  business_rules.example.yaml, placeholder business_rules.yaml
 docs/                    architecture, compliance, runbooks, decisions, backlog
 tasks/                   delivery task index and task files

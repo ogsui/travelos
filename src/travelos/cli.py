@@ -13,6 +13,10 @@ SIMPLE_COMMANDS: dict[str, tuple[str, str]] = {
     "seed": ("Synthetic fixtures and autonomy policies", "travelos.admin.seed"),
     "create-user": ("Create a local login (test mode only)", "travelos.admin.create_user"),
     "eval": ("Run the eval gate table", "travelos.eval.runner"),
+    "stress-set": (
+        "Generate or verify the 240-case synthetic stress set",
+        "travelos.inquiry.stress_set",
+    ),
     "reliability-check": ("Run synthetic failure-injection harness", "travelos.reliability"),
     "sbom": ("Generate or check a CycloneDX SBOM", "travelos.sbom"),
     "db-check": (

@@ -118,6 +118,7 @@ def test_public_cli_version_help_and_eval(capsys: pytest.CaptureFixture[str]) ->
         "status",
         "sbom",
         "db-check",
+        "stress-set",
     ):
         assert command in help_text
 

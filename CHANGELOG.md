@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 - UUIDv7 IDs are now strictly monotonic within the same millisecond (RFC 9562 `rand_a` counter), eliminating rare reverse-ordering of audit rows written in one transaction.
 
 ### Added
+- 240-case synthetic inquiry stress set (`travelos stress-set`) with 60 locked holdout cases, manifest hashes and gold validation; README restructured around a Mermaid flow, honest measured-vs-unmeasured results table and two design decisions.
 - Read-only `/operations` dashboard and `GET /bookings` (CRM_READ) showing stored bookings and invoices with per-role `403` degradation and no write controls.
 - Live-mode readiness probes (PostgreSQL `SELECT 1`, Redis `PING`) and a Prometheus text `/metrics` endpoint backed by unlabelled integer HTTP counters/durations.
 - CI database verifier (`travelos db-check`): migration upgrade/downgrade/upgrade roundtrip and encryption-at-rest check on embedded PostgreSQL or a configured database.

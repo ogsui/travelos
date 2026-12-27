@@ -53,6 +53,9 @@ jobs:
       - name: Failure injection baseline
         run: travelos reliability-check --check
 
+      - name: Synthetic stress set integrity
+        run: travelos stress-set --check
+
       - name: Synthetic replay timing and measured eval gates
         run: |
           python -m pip install -e ".[pdf]"

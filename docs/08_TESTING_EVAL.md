@@ -921,6 +921,18 @@ seed → `check_encryption` → downgrade to base → upgrade) in the CI `secret
 `pgserver` when no database URL is configured. `tests/integration/test_database_verification.py`
 covers both the explicit URL path and the embedded CLI path.
 
+## Harder synthetic stress set and provider-mode plan
+`travelos stress-set` generates `data/eval/inquiry_stress_240.jsonl` (240 obviously synthetic cases:
+Hinglish, vague dates with no invented gold dates, changed plans, family composition, preferences
+and synthetic contact/urgency phrases). 180 tune cases and **60 locked holdout cases** are recorded
+in `data/eval/results/stress_set_manifest.json` with SHA-256 hashes; holdout IDs must never be used
+for prompt tuning. All 240 cases pass `validate_gold_case`. Labels come from templates, not human
+validation of real Hinglish — real provider accuracy and failure lists remain **not measured** until
+a no-training model approved by the owner is run via `python -m travelos.inquiry.eval --mode provider`
+and cost/latency are aggregated from `llm_calls`. Free-tier/training-allowed providers are blocked
+for `customer` data by `llm/gateway`; real-message shadow testing requires the privacy basis to be
+signed first. Publish sanitised synthetic failures only; never real customer text.
+
 ## Failure-injection and speed gates (measured on synthetic data)
 `travelos reliability-check` runs the deterministic harness in `src/travelos/reliability.py`
 against the synthetic supplier simulator and channel guards: supplier timeout, partial leg failure,
