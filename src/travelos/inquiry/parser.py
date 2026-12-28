@@ -352,6 +352,7 @@ _MONTHS: Final[dict[str, int]] = {
 
 _MONEY_UNIT_FACTORS: Final[dict[str, int]] = {
     "thousand": 100_000,
+    "k": 100_000,
     "lakh": 10_000_000,
     "lakhs": 10_000_000,
     "lac": 10_000_000,
@@ -363,9 +364,9 @@ _MONEY_UNIT_FACTORS: Final[dict[str, int]] = {
 
 _MONEY_RE: Final = re.compile(
     r"(?P<low>\d+(?:\.\d+)?)\s*(?:-|\u2013|\u2014|\bto\b)\s*(?P<high>\d+(?:\.\d+)?)\s*"
-    r"(?P<range_unit>lakhs?|lacs?|crores?|cr|thousand)(?![a-z])"
+    r"(?P<range_unit>lakhs?|lacs?|crores?|cr|thousand|k)(?![a-z])"
     r"|(?P<amount>\d+(?:\.\d+)?)\s*"
-    r"(?P<unit>lakhs?|lacs?|crores?|cr|thousand)(?![a-z])"
+    r"(?P<unit>lakhs?|lacs?|crores?|cr|thousand|k)(?![a-z])"
     r"|(?<![A-Za-z])(?:₹|rs\.?|inr)(?![A-Za-z])\s*"
     r"(?P<rupees>[0-9][0-9,]*(?:\.\d+)?)",
     re.IGNORECASE,
@@ -373,7 +374,56 @@ _MONEY_RE: Final = re.compile(
 
 _PER_PERSON_RE: Final = re.compile(
     r"\bper[\s-]*(?:person|head|pax|travell?er|passenger)\b"
-    r"|\beach\s+(?:person|head|pax|traveller|traveler|passenger)\b",
+    r"|\beach\s+(?:person|head|pax|traveller|traveler|passenger)\b"
+    r"|\beach\b",
+    re.IGNORECASE,
+)
+
+_NEGATION_WORDS: Final = (
+    "nahi",
+    "nahin",
+    "nai",
+    "na",
+    "no",
+    "not",
+    "mat",
+    "नहीं",
+    "नही",
+    "मत",
+    "ना",
+)
+_NEGATION_ALT: Final = "|".join(re.escape(word) for word in _NEGATION_WORDS)
+_NEGATION_PREFIX_RE: Final = re.compile(
+    rf"\s*(?:(?:ko|को)\s+)?(?:{_NEGATION_ALT})(?!\w)",
+    re.IGNORECASE,
+)
+_NEGATION_SUFFIX_RE: Final = re.compile(
+    rf"(?<!\w)(?:{_NEGATION_ALT})\s+(?:(?:a|an|on)\s+)?$",
+    re.IGNORECASE,
+)
+
+_CITY_ALIASES: Final[dict[str, str]] = {
+    "baroda": "vadodara",
+    "bangalore": "bengaluru",
+    "bombay": "mumbai",
+    "calcutta": "kolkata",
+    "cochin": "kochi",
+    "madras": "chennai",
+    "mysore": "mysuru",
+    "new delhi": "delhi",
+    "pondicherry": "puducherry",
+    "poona": "pune",
+    "simla": "shimla",
+    "trivandrum": "thiruvananthapuram",
+}
+_WORD_RE: Final = re.compile(
+    r"[^\W\d_](?:[^\W\d_]|[\u0300-\u036f\u0900-\u097f])*",
+    re.UNICODE,
+)
+_ADULT_COUNT_RE: Final = re.compile(
+    r"(?P<num>\d+|[A-Za-z]+)\s*(?:"
+    r"adults?|people|persons?|pax|log|grown[\s-]?ups?|guests?|members?|"
+    r"वयस्क[^\s,.;!?]*|लोग|व्यक्ति|आदमी)(?!\w)",
     re.IGNORECASE,
 )
 
@@ -410,7 +460,7 @@ def _validate_value_evidence(
             continue
         value = getattr(requirement, field)
         if field in _CITY_FIELDS:
-            _check_city(field, value, quotes)
+            _check_city(field, value, spans.get(field, ()), message)
         elif field in _NUMERIC_FIELDS:
             _check_numeric(field, value, quotes)
         elif field in _DATE_FIELDS:
@@ -434,10 +484,89 @@ def _text_items(field: str, value: object) -> list[str]:
     _unsupported(field, value)
 
 
-def _check_city(field: str, value: object, quotes: tuple[str, ...]) -> None:
+def _canonical_city(city: str) -> str:
+    folded = " ".join(city.strip().casefold().split())
+    return _CITY_ALIASES.get(folded, folded)
+
+
+def _city_terms(city: str) -> tuple[str, ...]:
+    folded = " ".join(city.strip().casefold().split())
+    canonical = _canonical_city(city)
+    terms = {folded, canonical}
+    terms.update(alias for alias, target in _CITY_ALIASES.items() if target == canonical)
+    return tuple(sorted(terms, key=len, reverse=True))
+
+
+def _city_occurrences(city: str, text: str, offset: int = 0) -> list[tuple[int, int]]:
+    occurrences: list[tuple[int, int]] = []
+    for term in _city_terms(city):
+        pattern = re.compile(rf"(?<!\w){re.escape(term)}(?!\w)", re.IGNORECASE)
+        for match in pattern.finditer(text):
+            start, end = offset + match.start(), offset + match.end()
+            if any(
+                not (end <= old_start or start >= old_end) for old_start, old_end in occurrences
+            ):
+                continue
+            occurrences.append((start, end))
+    return occurrences
+
+
+def _is_negated_at(text: str, start: int, end: int, *, ignore_negated_total: bool = False) -> bool:
+    after = text[end : end + 32]
+    prefix = _NEGATION_PREFIX_RE.match(after)
+    if prefix is not None:
+        rest = after[prefix.end() :]
+        if not (ignore_negated_total and re.match(r"\s+total\b", rest, re.IGNORECASE)):
+            return True
+    before = text[max(0, start - 32) : start]
+    return bool(_NEGATION_SUFFIX_RE.search(before))
+
+
+def _explicit_city_role(text: str, start: int, end: int) -> str | None:
+    before_words = [word.casefold() for word in _WORD_RE.findall(text[max(0, start - 24) : start])]
+    after_words = [word.casefold() for word in _WORD_RE.findall(text[end : end + 40])]
+    before = before_words[-1] if before_words else None
+    after = after_words[0] if after_words else None
+    roles: set[str] = set()
+    if before == "from":
+        roles.add("origin")
+    if before in {"to", "se", "से"}:
+        roles.add("destination")
+    if after in {"se", "से"}:
+        roles.add("origin")
+    if after == "to" and len(after_words) > 1 and after_words[1] not in _MONTHS:
+        roles.add("origin")
+    if len(roles) == 1:
+        return roles.pop()
+    return None
+
+
+def _city_supported(
+    city: str,
+    spans: tuple[SourceSpan, ...],
+    message: str,
+    expected_role: str,
+) -> bool:
+    for span in spans:
+        segment = message[span.start : span.end]
+        for start, end in _city_occurrences(city, segment, offset=span.start):
+            if _is_negated_at(message, start, end):
+                continue
+            role = _explicit_city_role(message, start, end)
+            if role is None or role == expected_role:
+                return True
+    return False
+
+
+def _check_city(
+    field: str,
+    value: object,
+    spans: tuple[SourceSpan, ...],
+    message: str,
+) -> None:
+    expected_role = "origin" if field == "origin_city" else "destination"
     for city in _text_items(field, value):
-        needle = city.strip().casefold()
-        if not any(needle in quote.casefold() for quote in quotes):
+        if not _city_supported(city, spans, message, expected_role):
             _unsupported(field, city)
 
 
@@ -456,8 +585,15 @@ def _check_numeric(field: str, value: object, quotes: tuple[str, ...]) -> None:
 def _numeric_candidates(field: str, quotes: tuple[str, ...]) -> set[int]:
     candidates: set[int] = set()
     for quote in quotes:
-        implicit = _implicit_adult_counts(quote) if field == "adults" else set()
-        candidates.update(implicit)
+        if field == "adults":
+            candidates.update(_implicit_adult_counts(quote))
+            for match in _ADULT_COUNT_RE.finditer(quote):
+                token = match.group("num").casefold()
+                if token.isdigit():
+                    candidates.add(int(token))
+                elif token in _NUMBER_WORDS:
+                    candidates.add(_NUMBER_WORDS[token])
+            continue
         for digits in re.findall(r"\d+", quote):
             candidates.add(int(digits))
         for word in re.findall(r"[A-Za-z]+", quote.casefold()):
@@ -514,6 +650,13 @@ def _date_supported(value: object, quotes: tuple[str, ...]) -> bool:
     return False
 
 
+def _has_per_person_wording(text: str) -> bool:
+    for match in _PER_PERSON_RE.finditer(text):
+        if not _is_negated_at(text, match.start(), match.end(), ignore_negated_total=True):
+            return True
+    return False
+
+
 def _check_budget(
     value: object,
     quotes: tuple[str, ...],
@@ -521,11 +664,11 @@ def _check_budget(
     message: str,
 ) -> None:
     for quote in quotes:
-        if _PER_PERSON_RE.search(quote):
+        if _has_per_person_wording(quote):
             raise RequirementParseError("budget_paise must be null for a per-person budget")
     for span in spans:
         context = message[max(0, span.start - 40) : min(len(message), span.end + 40)]
-        if _PER_PERSON_RE.search(context):
+        if _has_per_person_wording(context):
             raise RequirementParseError("budget_paise must be null for a per-person budget")
     if not isinstance(value, int) or isinstance(value, bool):
         _unsupported("budget_paise", value)
