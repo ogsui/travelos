@@ -95,13 +95,13 @@ reaches the model. `tests/unit/test_inquiry_parser.py` covers quote-to-span
 resolution (case/whitespace tolerant), missing confidence, missing evidence
 (`SilentAssumptionError`), quotes for empty fields, invalid values and unexpected
 top-level output. Each asserted value is also checked against its own quote
-(`RequirementParseError` on mismatch): city names, numeric counts/ages, ISO and
-day-month dates, INR/lakh/crore/₹ amounts (ranges and caps use the upper bound),
-per-person budget wording and normalized preference/special-need tags. This
-guard does not verify semantic fields (`trip_type`, `urgency`, `nationality`),
-cannot detect a wrong value that happens to match another number in a
-multi-number quote, and is heuristic for city roles, year-less dates and
-non-INR/Hindi-numeral money forms.
+(`RequirementParseError` on mismatch): city names (with a small alias list and
+simple `from`/`to`/`se` role and negation checks), numeric counts/ages (adult
+counts must bind to an adult noun or implicit group phrase), ISO and day-month
+dates, INR amounts including lakh/crore/k and range/cap upper bounds, un-negated
+per-person wording, and normalized preference/special-need tags. This guard is
+only a filter for obvious errors, not proof a value is right; human review
+stays. Remaining blind spots are listed in `docs/BACKLOG.md`.
 `tests/integration/test_inquiry_parser_gateway.py` runs the real gateway with the
 fake provider: provenance and audit rows, injection text staying
 inside the DATA block, a schema violation repaired once and then escalated, and

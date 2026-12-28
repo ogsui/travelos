@@ -396,3 +396,130 @@ def test_valid_hinglish_implicit_adults_still_pass() -> None:
     outcome = parser(payload).parse(None, message=message, channel="whatsapp")
 
     assert outcome.parsed.requirement.adults == 4
+
+
+def test_each_budget_is_rejected_as_total() -> None:
+    payload = output(
+        requirement=requirement(
+            trip_type="unknown",
+            origin_city=None,
+            destinations=[],
+            start_date=None,
+            adults=None,
+            budget_paise=30_000_000,
+        ),
+        confidence={"budget_paise": 0.9},
+        sources={"budget_paise": ["3 lakh each"]},
+    )
+
+    with pytest.raises(RequirementParseError, match=r"per.person|budget_paise"):
+        parser(payload).parse(None, message="3 lakh each", channel="whatsapp")
+
+
+def test_adult_value_does_not_match_a_child_age_in_the_same_quote() -> None:
+    payload = output(
+        requirement=requirement(
+            trip_type="unknown",
+            origin_city=None,
+            destinations=[],
+            start_date=None,
+            adults=9,
+        ),
+        confidence={"adults": 0.9},
+        sources={"adults": ["2 adults, 1 child aged 9"]},
+    )
+
+    with pytest.raises(RequirementParseError, match="adults"):
+        parser(payload).parse(None, message="2 adults, 1 child aged 9", channel="whatsapp")
+
+
+def test_negated_destination_is_rejected() -> None:
+    payload = output(
+        requirement=requirement(
+            trip_type="unknown",
+            origin_city=None,
+            destinations=["Goa"],
+            start_date=None,
+            adults=None,
+        ),
+        confidence={"destinations": 0.9},
+        sources={"destinations": ["Goa"]},
+    )
+
+    with pytest.raises(RequirementParseError, match=r"destination|Goa"):
+        parser(payload).parse(None, message="Goa nahi, Kerala jana hai", channel="whatsapp")
+
+
+def test_swapped_origin_and_destination_are_rejected() -> None:
+    payload = output(
+        requirement=requirement(
+            trip_type="unknown",
+            origin_city="Goa",
+            destinations=["Delhi"],
+            start_date=None,
+            adults=None,
+        ),
+        confidence={"origin_city": 0.9, "destinations": 0.9},
+        sources={"origin_city": ["Goa"], "destinations": ["Delhi"]},
+    )
+
+    with pytest.raises(RequirementParseError, match=r"origin_city|destinations"):
+        parser(payload).parse(None, message="Delhi se Goa", channel="whatsapp")
+
+
+def test_negated_per_person_phrase_accepts_the_total_budget() -> None:
+    payload = output(
+        requirement=requirement(
+            trip_type="unknown",
+            origin_city=None,
+            destinations=[],
+            start_date=None,
+            adults=None,
+            budget_paise=30_000_000,
+        ),
+        confidence={"budget_paise": 0.9},
+        sources={"budget_paise": ["3 lakh total"]},
+    )
+
+    outcome = parser(payload).parse(
+        None, message="3 lakh total, per person nahi", channel="whatsapp"
+    )
+
+    assert outcome.parsed.requirement.budget_paise == 30_000_000
+
+
+def test_short_k_budget_is_accepted() -> None:
+    payload = output(
+        requirement=requirement(
+            trip_type="unknown",
+            origin_city=None,
+            destinations=[],
+            start_date=None,
+            adults=None,
+            budget_paise=8_000_000,
+        ),
+        confidence={"budget_paise": 0.9},
+        sources={"budget_paise": ["80k"]},
+    )
+
+    outcome = parser(payload).parse(None, message="budget 80k", channel="whatsapp")
+
+    assert outcome.parsed.requirement.budget_paise == 8_000_000
+
+
+def test_bombay_alias_supports_mumbai_origin() -> None:
+    payload = output(
+        requirement=requirement(
+            trip_type="unknown",
+            origin_city="Mumbai",
+            destinations=["Goa"],
+            start_date=None,
+            adults=None,
+        ),
+        confidence={"origin_city": 0.9, "destinations": 0.9},
+        sources={"origin_city": ["Bombay"], "destinations": ["Goa"]},
+    )
+
+    outcome = parser(payload).parse(None, message="Bombay se Goa", channel="whatsapp")
+
+    assert outcome.parsed.requirement.origin_city == "Mumbai"

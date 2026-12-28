@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 ### Fixed
 - UUIDv7 IDs are now strictly monotonic within the same millisecond (RFC 9562 `rand_a` counter), eliminating rare reverse-ordering of audit rows written in one transaction.
+- Inquiry parser value guard now rejects `"3 lakh each"` totals, child ages used as adult counts, negated destinations and swapped origin/destination roles; it accepts negated per-person phrases (`"3 lakh total, per person nahi"`), `80k` budgets and the Bombay→Mumbai alias. Remaining blind spots are recorded in `docs/BACKLOG.md`; human review still stays.
 
 ### Added
 - 240-case template-generated **smoke set** (`travelos smoke-set`, corrected lakh multiplier: 3 lakh == 30,000,000 paise) plus 60 **hand-written varied holdout** cases (`travelos holdout-set`) with manifests and gold validation; README restructured with a Mermaid flow, honest results table, two design decisions and an explicit agent-role statement.
