@@ -1,24 +1,28 @@
 {
-  "version": 2,
+  "version": 3,
   "kind": "hand_written_holdout",
   "frozen": true,
-  "frozen_at": "2026-12-27",
-  "rules_version": 1,
-  "rules_sha256": "10b15e0bbc36681c3585a857fff20f003c59d1a6e04e810a641f4718f303a153",
+  "frozen_at": "2026-12-28",
+  "rules_version": 2,
+  "rules_sha256": "a13ebfe594a3058fc2951d3bdaf9e5d65845a673e4b1d433d70dc129b193a6d3",
   "case_count": 60,
-  "file_sha256": "e7d92d9f2328649e9a148f6ff0084ad3d35d48ead6de54bc0ceef6aa408db962",
-  "reviewed_by": "coding agent (all 60 labels against rules_version 1)",
+  "file_sha256": "71a27217fe000330a447ad0c0da82f6987a75c1424c10cb8efb29d91ada83ab9",
+  "reviewed_by": "coding agent (all 60 labels against rules_version 2)",
   "review_corrections": [
-    "holdout_006",
-    "holdout_009",
+    "holdout_003",
+    "holdout_010",
     "holdout_014",
-    "holdout_026",
+    "holdout_027",
     "holdout_030",
+    "holdout_031",
+    "holdout_032",
     "holdout_033",
+    "holdout_044",
+    "holdout_051",
     "holdout_055"
   ],
   "synthetic": true,
   "human_validated": false,
   "independent_authorship": false,
-  "note": "Frozen 60-case hand-written holdout. Reviewed against docs/HOLDOUT_LABEL_RULES.md; independent human authorship and replacement messages are still outstanding (see docs/HOLDOUT_AUTHORING_BRIEF.md). Never tune prompts on these IDs."
+  "note": "Frozen 60-case hand-written holdout. Labels follow docs/HOLDOUT_LABEL_RULES.md version 2 (ranges/caps use upper bound; per-person budgets stay null). Independent human authorship and replacement messages are still outstanding (see docs/HOLDOUT_AUTHORING_BRIEF.md). Never tune prompts on these IDs."
 }

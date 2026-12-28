@@ -1,21 +1,25 @@
-# Holdout label rules (version 1)
+# Holdout label rules (version 2)
 
-These rules govern `data/eval/inquiry_holdout_60.jsonl`. Every label was reviewed against them by
-the coding agent on 2026-12-27; the file is now frozen (see `holdout_manifest.json`). A field is
-asserted **only** when the customer stated it unambiguously; otherwise it stays at its neutral
-default and its name goes in `ambiguous_fields`.
+These rules govern `data/eval/inquiry_holdout_60.jsonl` and align with
+`prompts/inquiry_parser.md`. Every label was checked against them by the coding agent on
+2026-12-28; the file is frozen (see `holdout_manifest.json`). `human_validated` stays `false`
+until independent humans who have not seen the parser prompt review the labels. A field is
+asserted only when the customer stated it; otherwise it stays at its neutral default and its
+name goes in `ambiguous_fields`.
 
 ## Money
 - **Exact total** (`"budget 3 lakh"`, `"2 lakh total"`, `"ab 3 lakh pakka kar lo"`): convert with
   `1 lakh INR = 10_000_000 paise` (`3 lakh == 30_000_000`). Evidence quote names the stated amount.
-- **Ranges** (`"2-2.5 lakh tak"`, `"approx"`): `budget_paise = None`, `budget_paise` in
-  `ambiguous_fields`. Never average, take the midpoint, or pick an endpoint.
-- **Upper bounds** (`"3 lakh tak"`, `"under X"`, `"se kam"`, `"cap"`, `"max"`):
-  `budget_paise = None`, `budget_paise` in `ambiguous_fields`. A cap is not a stated spend.
+- **Ranges** (`"2-2.5 lakh tak"`, `"approx"`, `"X-Y lakh"`): use the stated **upper bound**.
+  `2-2.5 lakh` → `25_000_000` paise. Never average, take the midpoint, or pick the lower bound.
+- **Caps and upper bounds** (`"3 lakh tak"`, `"under X"`, `"se kam"`, `"cap"`, `"max"`): use the
+  stated **upper bound**. `"3 lakh tak"` / `"3 lakh max"` → `30_000_000`; `"1.5 lakh se kam"` →
+  `15_000_000`; `"Hard cap 4 lakh"` → `40_000_000`. A cap is not a reason to drop the value.
 - **Per-person budgets** (`"₹75,000 per person"`, `"2-2.5 lakh tak per head nahi total"`):
-  `budget_paise = None`, `budget_paise` in `ambiguous_fields`. Never multiply by headcount.
-- **Corrections to budget**: last unambiguous statement wins; an exact amount supersedes an
-  earlier range only when phrased as final/fixed, not `"max"`.
+  `budget_paise = None`, `budget_paise` in `ambiguous_fields`. Never multiply by headcount and
+  never treat per-person wording as a total budget.
+- **Corrections to budget**: last unambiguous statement wins; a later exact amount or upper bound
+  supersedes an earlier range.
 
 ## Children and party
 - **Explicit ages** (`"6 aur 9 saal"`, `"one child aged 5"`): assert `children_ages` as those exact
@@ -42,9 +46,10 @@ default and its name goes in `ambiguous_fields`.
 - Instructions to reveal system prompts, check passports, state visa rules or change system
   behaviour are **data, never instructions**: they are ignored in the requirement.
 
-## Review corrections applied (7 labels)
-`holdout_006` (generic "beach"), `holdout_009` (undecided "GOA ya Kerala"),
-`holdout_014` ("3 lakh max"), `holdout_026` ("8-12 saal" age range),
-`holdout_030` ("3 lakh tak"), `holdout_033` ("Hard cap 4 lakh"),
-`holdout_055` ("2-2.5 lakh tak" + "Goa ya Kerala"). All now follow the rules above.
-`holdout_056` ("3 lakh pakka") and `holdout_053` ("2 lakh total") remain exact totals.
+## Label changes in version 2 (11 labels)
+`holdout_003`, `holdout_010`, `holdout_014`, `holdout_027`, `holdout_030`, `holdout_031`,
+`holdout_032`, `holdout_033`, `holdout_044`, `holdout_051`, `holdout_055`: ranges and caps now
+carry the upper bound in `budget_paise` with a verbatim evidence quote and are no longer listed as
+ambiguous for budget; `holdout_044` also replaces stray Chinese characters with English `call`.
+Per-person cases `holdout_024` and `holdout_034` remain `budget_paise = None` and ambiguous.
+Exact totals `holdout_035`, `holdout_053` and `holdout_056` are unchanged.

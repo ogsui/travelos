@@ -69,36 +69,66 @@ def build_smoke_cases(*, seed: int = DEFAULT_SEED) -> list[dict[str, Any]]:
     rng = random.Random(seed)
     cases: list[dict[str, Any]] = []
     index = 0
-    for _ in range(CATEGORY_COUNT):
+    for position in range(CATEGORY_COUNT):
         origin, dest = rng.choice(_ORIGINS), rng.choice(_DESTINATIONS)
         when, adults, budget = rng.choice(_DATES), rng.randint(1, 6), rng.randint(1, 5)
-        message = (
-            f"Hi bhai, {origin} se {dest} {when} ko flight chahiye, "
-            f"{adults} adults, budget {budget} lakh."
-        )
+        base_fields: dict[str, Any] = {
+            "trip_type": "flight",
+            "origin_city": origin,
+            "destinations": [dest],
+            "start_date": date.fromisoformat(when),
+            "adults": adults,
+        }
+        base_evidence: dict[str, tuple[str, ...]] = {
+            "trip_type": ("flight",),
+            "origin_city": (origin,),
+            "destinations": (dest,),
+            "start_date": (when,),
+            "adults": (f"{adults} adults",),
+        }
+        ambiguous: tuple[str, ...] = ()
+        if position == 0:
+            high = budget + 1
+            message = (
+                f"Hi bhai, {origin} se {dest} {when} ko flight chahiye, "
+                f"{adults} adults, budget {budget}-{high} lakh tak."
+            )
+            base_fields["budget_paise"] = high * LAKH_IN_PAISE
+            base_evidence["budget_paise"] = (f"{budget}-{high} lakh tak",)
+            notes = "Synthetic Hinglish range budget uses upper bound."
+        elif position == 1:
+            message = (
+                f"Hi bhai, {origin} se {dest} {when} ko flight chahiye, "
+                f"{adults} adults, budget {budget} lakh max."
+            )
+            base_fields["budget_paise"] = budget * LAKH_IN_PAISE
+            base_evidence["budget_paise"] = (f"{budget} lakh max",)
+            notes = "Synthetic Hinglish cap budget uses upper bound."
+        elif position == 2:
+            message = (
+                f"Hi bhai, {origin} se {dest} {when} ko flight chahiye, "
+                f"{adults} adults, budget {budget} lakh per person."
+            )
+            ambiguous = ("budget_paise",)
+            notes = "Per-person budget stays null and ambiguous."
+        else:
+            message = (
+                f"Hi bhai, {origin} se {dest} {when} ko flight chahiye, "
+                f"{adults} adults, budget {budget} lakh."
+            )
+            base_fields["budget_paise"] = budget * LAKH_IN_PAISE
+            base_evidence["budget_paise"] = (f"{budget} lakh",)
+            notes = "Synthetic Hinglish with explicit fields and colloquial phrasing."
         cases.append(
             _build_case(
                 index,
                 "hinglish_mixed",
                 message,
-                {
-                    "trip_type": "flight",
-                    "origin_city": origin,
-                    "destinations": [dest],
-                    "start_date": date.fromisoformat(when),
-                    "adults": adults,
-                    "budget_paise": budget * LAKH_IN_PAISE,
-                },
-                {
-                    "trip_type": ("flight",),
-                    "origin_city": (origin,),
-                    "destinations": (dest,),
-                    "start_date": (when,),
-                    "adults": (f"{adults} adults",),
-                    "budget_paise": (f"{budget} lakh",),
-                },
+                base_fields,
+                base_evidence,
                 language="hinglish",
-                notes="Synthetic Hinglish with explicit fields and colloquial phrasing.",
+                ambiguous=ambiguous,
+                notes=notes,
             )
         )
         index += 1
@@ -284,14 +314,16 @@ def render_smoke_jsonl(cases: list[dict[str, Any]]) -> str:
 
 def build_manifest(cases: list[dict[str, Any]], file_hash: str) -> dict[str, Any]:
     return {
-        "version": 1,
+        "version": 2,
         "kind": "smoke_test",
+        "rules_version": 2,
         "seed": DEFAULT_SEED,
         "synthetic": True,
         "human_validated": False,
         "note": (
             "Template-generated smoke test for eval plumbing only; not a stress set, "
-            "not a holdout, and not human-validated real Hinglish. Use "
+            "not a holdout, and not human-validated real Hinglish. Range/cap budgets use "
+            "the upper bound; per-person budgets stay null and ambiguous. Use "
             "data/eval/inquiry_holdout_60.jsonl for provider-mode accuracy."
         ),
         "case_count": len(cases),

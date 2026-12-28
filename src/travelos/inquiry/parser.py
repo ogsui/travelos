@@ -19,7 +19,9 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Final, cast
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from typing import Final, NoReturn, cast
 from uuid import UUID
 
 from pydantic import ValidationError
@@ -160,6 +162,7 @@ def parse_model_output(payload: object, message: str) -> ParsedRequirement:
     problems = parsed.span_problems(message)
     if problems:
         raise RequirementParseError("; ".join(problems))
+    _validate_value_evidence(requirement, sources, spans, message)
     return parsed
 
 
@@ -268,3 +271,305 @@ def _as_mapping(value: object, label: str) -> Mapping[str, object]:
 def _language_hint(value: str) -> str:
     hint = value.strip().lower()
     return hint if hint in LANGUAGE_HINTS else "unknown"
+
+
+_NUMBER_WORDS: Final[dict[str, int]] = {
+    "zero": 0,
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
+    "thirteen": 13,
+    "fourteen": 14,
+    "fifteen": 15,
+    "sixteen": 16,
+    "seventeen": 17,
+    "eighteen": 18,
+    "nineteen": 19,
+    "twenty": 20,
+    "ek": 1,
+    "do": 2,
+    "teen": 3,
+    "char": 4,
+    "chaar": 4,
+    "paanch": 5,
+    "panch": 5,
+    "chhe": 6,
+    "che": 6,
+    "saat": 7,
+    "aath": 8,
+    "nau": 9,
+    "das": 10,
+}
+
+_MONTHS: Final[dict[str, int]] = {
+    "jan": 1,
+    "january": 1,
+    "जनवरी": 1,
+    "feb": 2,
+    "february": 2,
+    "फरवरी": 2,
+    "फ़रवरी": 2,
+    "mar": 3,
+    "march": 3,
+    "मार्च": 3,
+    "apr": 4,
+    "april": 4,
+    "अप्रैल": 4,
+    "may": 5,
+    "मई": 5,
+    "jun": 6,
+    "june": 6,
+    "जून": 6,
+    "jul": 7,
+    "july": 7,
+    "जुलाई": 7,
+    "aug": 8,
+    "august": 8,
+    "अगस्त": 8,
+    "sep": 9,
+    "sept": 9,
+    "september": 9,
+    "सितंबर": 9,
+    "oct": 10,
+    "october": 10,
+    "अक्टूबर": 10,
+    "nov": 11,
+    "november": 11,
+    "नवंबर": 11,
+    "dec": 12,
+    "december": 12,
+    "दिसंबर": 12,
+}
+
+_MONEY_UNIT_FACTORS: Final[dict[str, int]] = {
+    "thousand": 100_000,
+    "lakh": 10_000_000,
+    "lakhs": 10_000_000,
+    "lac": 10_000_000,
+    "lacs": 10_000_000,
+    "crore": 1_000_000_000,
+    "crores": 1_000_000_000,
+    "cr": 1_000_000_000,
+}
+
+_MONEY_RE: Final = re.compile(
+    r"(?P<low>\d+(?:\.\d+)?)\s*(?:-|\u2013|\u2014|\bto\b)\s*(?P<high>\d+(?:\.\d+)?)\s*"
+    r"(?P<range_unit>lakhs?|lacs?|crores?|cr|thousand)(?![a-z])"
+    r"|(?P<amount>\d+(?:\.\d+)?)\s*"
+    r"(?P<unit>lakhs?|lacs?|crores?|cr|thousand)(?![a-z])"
+    r"|(?<![A-Za-z])(?:₹|rs\.?|inr)(?![A-Za-z])\s*"
+    r"(?P<rupees>[0-9][0-9,]*(?:\.\d+)?)",
+    re.IGNORECASE,
+)
+
+_PER_PERSON_RE: Final = re.compile(
+    r"\bper[\s-]*(?:person|head|pax|travell?er|passenger)\b"
+    r"|\beach\s+(?:person|head|pax|traveller|traveler|passenger)\b",
+    re.IGNORECASE,
+)
+
+_ISO_DATE_RE: Final = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+_DMY_DATE_RE: Final = re.compile(
+    r"(?<!\d)(\d{1,2})(?:st|nd|rd|th)?\s+"
+    r"([^\W\d_](?:[^\W\d_]|[\u0300-\u036f\u0900-\u097f])*)"
+    r"(?:\s+(\d{4}))?",
+    re.UNICODE | re.IGNORECASE,
+)
+_CITY_FIELDS: Final = frozenset({"origin_city", "destinations"})
+_NUMERIC_FIELDS: Final = frozenset(
+    {"adults", "children_ages", "infants", "rooms", "date_flexibility_days"}
+)
+_TAG_FIELDS: Final = frozenset({"preferences", "special_needs"})
+_DATE_FIELDS: Final = frozenset({"start_date", "end_date"})
+
+
+def _validate_value_evidence(
+    requirement: Requirement,
+    sources: Mapping[str, tuple[str, ...]],
+    spans: Mapping[str, tuple[SourceSpan, ...]],
+    message: str,
+) -> None:
+    """Reject values that the quote only mentions but does not support.
+
+    Span checks prove the quote exists in the message. They do not prove that
+    the parsed value follows from the quote (a model can quote "Goa" and claim
+    "Dubai", or quote "2 adults" and claim 9). Check the deterministic fields
+    against their own quotes before saving.
+    """
+    for field, quotes in sources.items():
+        if not _has_value(requirement, field):
+            continue
+        value = getattr(requirement, field)
+        if field in _CITY_FIELDS:
+            _check_city(field, value, quotes)
+        elif field in _NUMERIC_FIELDS:
+            _check_numeric(field, value, quotes)
+        elif field in _DATE_FIELDS:
+            if not _date_supported(value, quotes):
+                _unsupported(field, value)
+        elif field == "budget_paise":
+            _check_budget(value, quotes, spans.get(field, ()), message)
+        elif field in _TAG_FIELDS:
+            _check_tags(field, value, quotes)
+
+
+def _unsupported(field: str, value: object) -> NoReturn:
+    raise RequirementParseError(f"{field} value {value!r} is not supported by its source quote")
+
+
+def _text_items(field: str, value: object) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, Sequence) and not isinstance(value, bytes):
+        return [str(item) for item in value]
+    _unsupported(field, value)
+
+
+def _check_city(field: str, value: object, quotes: tuple[str, ...]) -> None:
+    for city in _text_items(field, value):
+        needle = city.strip().casefold()
+        if not any(needle in quote.casefold() for quote in quotes):
+            _unsupported(field, city)
+
+
+def _check_numeric(field: str, value: object, quotes: tuple[str, ...]) -> None:
+    candidates = _numeric_candidates(field, quotes)
+    if field == "children_ages":
+        if not isinstance(value, Sequence) or isinstance(value, str | bytes):
+            _unsupported(field, value)
+        missing = [age for age in value if age not in candidates]
+        if missing:
+            _unsupported(field, value)
+    elif value not in candidates:
+        _unsupported(field, value)
+
+
+def _numeric_candidates(field: str, quotes: tuple[str, ...]) -> set[int]:
+    candidates: set[int] = set()
+    for quote in quotes:
+        implicit = _implicit_adult_counts(quote) if field == "adults" else set()
+        candidates.update(implicit)
+        for digits in re.findall(r"\d+", quote):
+            candidates.add(int(digits))
+        for word in re.findall(r"[A-Za-z]+", quote.casefold()):
+            if word in _NUMBER_WORDS:
+                candidates.add(_NUMBER_WORDS[word])
+    return candidates
+
+
+def _implicit_adult_counts(quote: str) -> set[int]:
+    text = " ".join(quote.casefold().split())
+    if "mummy papa" in text and ("hum dono" in text or re.search(r"\bdono\b", text)):
+        return {4}
+    if "mummy papa" in text:
+        return {2}
+    if "hum dono" in text or "humdon" in text:
+        return {2}
+    if re.search(r"\bmain\s*,?\s*(?:aur\s+)?wife\b", text):
+        return {2}
+    if (
+        "me and my partner" in text
+        or "me and my wife" in text
+        or "my parents" in text
+        or "my mother and father" in text
+    ):
+        return {2}
+    return set()
+
+
+def _date_supported(value: object, quotes: tuple[str, ...]) -> bool:
+    if not isinstance(value, date):
+        return False
+    for quote in quotes:
+        for match in _ISO_DATE_RE.finditer(quote):
+            try:
+                parsed = date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+            except ValueError:
+                continue
+            if parsed == value:
+                return True
+        for match in _DMY_DATE_RE.finditer(quote):
+            month = _MONTHS.get(match.group(2).casefold().rstrip("."))
+            if month is None:
+                continue
+            day = int(match.group(1))
+            year_text = match.group(3)
+            if year_text is not None and int(year_text) != value.year:
+                continue
+            try:
+                date(value.year, month, day)
+            except ValueError:
+                continue
+            if value.day == day and value.month == month:
+                return True
+    return False
+
+
+def _check_budget(
+    value: object,
+    quotes: tuple[str, ...],
+    spans: tuple[SourceSpan, ...],
+    message: str,
+) -> None:
+    for quote in quotes:
+        if _PER_PERSON_RE.search(quote):
+            raise RequirementParseError("budget_paise must be null for a per-person budget")
+    for span in spans:
+        context = message[max(0, span.start - 40) : min(len(message), span.end + 40)]
+        if _PER_PERSON_RE.search(context):
+            raise RequirementParseError("budget_paise must be null for a per-person budget")
+    if not isinstance(value, int) or isinstance(value, bool):
+        _unsupported("budget_paise", value)
+    candidates: set[int] = set()
+    for quote in quotes:
+        candidates.update(_money_candidates(quote))
+    if value not in candidates:
+        _unsupported("budget_paise", value)
+
+
+def _money_candidates(quote: str) -> set[int]:
+    candidates: set[int] = set()
+    for match in _MONEY_RE.finditer(quote):
+        if match.group("high") is not None:
+            number = match.group("high")
+            unit = match.group("range_unit")
+            factor = _MONEY_UNIT_FACTORS[unit.casefold()] if unit else None
+        elif match.group("amount") is not None:
+            number = match.group("amount")
+            unit = match.group("unit")
+            factor = _MONEY_UNIT_FACTORS[unit.casefold()] if unit else None
+        else:
+            number = match.group("rupees")
+            factor = 100
+        if number is None or factor is None:
+            continue
+        paise = _decimal_paise(number, factor)
+        if paise is not None:
+            candidates.add(paise)
+    return candidates
+
+
+def _decimal_paise(number: str, factor: int) -> int | None:
+    try:
+        amount = Decimal(number.replace(",", "")) * factor
+    except InvalidOperation:
+        return None
+    if amount != amount.to_integral_value():
+        return None
+    return int(amount)
+
+
+def _check_tags(field: str, value: object, quotes: tuple[str, ...]) -> None:
+    for tag in _text_items(field, value):
+        needle = tag.replace("_", " ").casefold()
+        if not any(needle in quote.casefold() for quote in quotes):
+            _unsupported(field, tag)

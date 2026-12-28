@@ -10,12 +10,7 @@ coding agents under the agency owner's direction. The owner owns business rules,
 legal/privacy basis and go-live decisions; the system drafts, calculates and records — people
 decide and act. Development and tests use synthetic data in `MODE=test`.
 
-Built with coding agents. I decided the schema contracts, integer-paise money type, LOCKED approval
-ceilings, fail-closed mode gates, append-only auditability and the eval/test harnesses; I reviewed
-all 60 holdout labels against written rules and the smoke-set multiplier fix, and CI checks every
-diff with ruff, mypy and 2122 tests — I have not personally reviewed every historical diff. I can
-walk through the approval engine, pricing primitives and LLM gateway. I did not decide margins,
-tax rates, retention periods, legal wording or real provider integrations.
+Built with coding agents. I have not personally reviewed every diff or the holdout labels. Business rules such as margins and tax rates are not set.
 
 ## How the system works
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import tempfile
 from pathlib import Path
@@ -53,3 +54,29 @@ def test_every_smoke_case_passes_gold_validation() -> None:
         assert smoke_main(["--check", "--output", str(path)]) == 1
         assert smoke_main(["--output", str(path)]) == 0
         assert json.loads(path.read_text(encoding="utf-8").splitlines()[0])["synthetic"] is True
+
+
+def test_smoke_money_rules_v2_upper_bounds_and_per_person() -> None:
+    cases = {case["id"]: case for case in build_smoke_cases()}
+    range_case = cases["smoke_hinglish_mixed_001"]
+    cap_case = cases["smoke_hinglish_mixed_002"]
+    per_person_case = cases["smoke_hinglish_mixed_003"]
+
+    assert range_case["gold_requirement"]["budget_paise"] == 2 * LAKH_IN_PAISE
+    assert range_case["evidence"]["budget_paise"] == ["1-2 lakh tak"]
+    assert cap_case["gold_requirement"]["budget_paise"] == 1 * LAKH_IN_PAISE
+    assert cap_case["evidence"]["budget_paise"] == ["1 lakh max"]
+    assert per_person_case["gold_requirement"]["budget_paise"] is None
+    assert "budget_paise" in per_person_case["ambiguous_fields"]
+    assert "budget_paise" not in per_person_case["evidence"]
+
+    manifest = json.loads(
+        Path("data/eval/results/smoke_set_manifest.json").read_text(encoding="utf-8")
+    )
+    assert manifest["rules_version"] == 2
+    assert (
+        manifest["file_sha256"]
+        == hashlib.sha256(
+            Path("data/eval/inquiry_smoke_240.jsonl").read_bytes().replace(b"\r\n", b"\n")
+        ).hexdigest()
+    )

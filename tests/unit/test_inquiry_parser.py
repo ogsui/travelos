@@ -285,3 +285,114 @@ def test_empty_quotes_and_bad_shapes_are_rejected() -> None:
 
     with pytest.raises(RequirementParseError, match="must be a list"):
         parser(payload).parse(None, message=MESSAGE, channel="email")
+
+
+def test_destination_value_must_match_its_quote() -> None:
+    payload = output(
+        requirement=requirement(
+            trip_type="unknown",
+            origin_city=None,
+            destinations=["Dubai"],
+            start_date=None,
+            adults=2,
+        ),
+        confidence={"destinations": 0.9, "adults": 0.99},
+        sources={"destinations": ["Goa"], "adults": ["2 adults"]},
+    )
+
+    with pytest.raises(RequirementParseError, match=r"destination|Dubai"):
+        parser(payload).parse(None, message="Goa for 2 adults", channel="whatsapp")
+
+
+def test_adult_value_must_match_its_quote() -> None:
+    payload = output(
+        requirement=requirement(
+            trip_type="unknown",
+            origin_city=None,
+            destinations=[],
+            start_date=None,
+            adults=9,
+        ),
+        confidence={"adults": 0.9},
+        sources={"adults": ["2 adults"]},
+    )
+
+    with pytest.raises(RequirementParseError, match="adults"):
+        parser(payload).parse(None, message="2 adults", channel="whatsapp")
+
+
+def test_budget_value_must_match_its_lakh_quote() -> None:
+    payload = output(
+        requirement=requirement(
+            trip_type="unknown",
+            origin_city=None,
+            destinations=[],
+            start_date=None,
+            adults=None,
+            budget_paise=300000,
+        ),
+        confidence={"budget_paise": 0.9},
+        sources={"budget_paise": ["3 lakh"]},
+    )
+
+    with pytest.raises(RequirementParseError, match="budget_paise"):
+        parser(payload).parse(None, message="budget 3 lakh", channel="whatsapp")
+
+
+def test_per_person_budget_is_rejected() -> None:
+    payload = output(
+        requirement=requirement(
+            trip_type="unknown",
+            origin_city=None,
+            destinations=[],
+            start_date=None,
+            adults=None,
+            budget_paise=30_000_000,
+        ),
+        confidence={"budget_paise": 0.9},
+        sources={"budget_paise": ["3 lakh per person"]},
+    )
+
+    with pytest.raises(RequirementParseError, match=r"per.person|budget_paise"):
+        parser(payload).parse(None, message="3 lakh per person", channel="whatsapp")
+
+
+def test_per_person_context_around_a_short_quote_is_rejected() -> None:
+    payload = output(
+        requirement=requirement(
+            trip_type="unknown",
+            origin_city=None,
+            destinations=[],
+            start_date=None,
+            adults=None,
+            budget_paise=30_000_000,
+        ),
+        confidence={"budget_paise": 0.9},
+        sources={"budget_paise": ["3 lakh"]},
+    )
+
+    with pytest.raises(RequirementParseError, match=r"per.person|budget_paise"):
+        parser(payload).parse(None, message="3 lakh per person", channel="whatsapp")
+
+
+def test_valid_hinglish_implicit_adults_still_pass() -> None:
+    message = "hum dono aur mummy papa ke liye Goa package"
+    payload = output(
+        requirement=requirement(
+            trip_type="package",
+            origin_city=None,
+            destinations=["Goa"],
+            start_date=None,
+            adults=4,
+        ),
+        confidence={"trip_type": 0.9, "destinations": 0.9, "adults": 0.9},
+        sources={
+            "trip_type": ["package"],
+            "destinations": ["Goa"],
+            "adults": ["hum dono aur mummy papa"],
+        },
+    )
+
+    outcome = parser(payload).parse(None, message=message, channel="whatsapp")
+
+    assert outcome.parsed.requirement.adults == 4

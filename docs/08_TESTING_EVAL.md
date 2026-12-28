@@ -94,8 +94,16 @@ fields are rejected, and that untrusted text is delimited and sanitised before i
 reaches the model. `tests/unit/test_inquiry_parser.py` covers quote-to-span
 resolution (case/whitespace tolerant), missing confidence, missing evidence
 (`SilentAssumptionError`), quotes for empty fields, invalid values and unexpected
-top-level output. `tests/integration/test_inquiry_parser_gateway.py` runs the real
-gateway with the fake provider: provenance and audit rows, injection text staying
+top-level output. Each asserted value is also checked against its own quote
+(`RequirementParseError` on mismatch): city names, numeric counts/ages, ISO and
+day-month dates, INR/lakh/crore/₹ amounts (ranges and caps use the upper bound),
+per-person budget wording and normalized preference/special-need tags. This
+guard does not verify semantic fields (`trip_type`, `urgency`, `nationality`),
+cannot detect a wrong value that happens to match another number in a
+multi-number quote, and is heuristic for city roles, year-less dates and
+non-INR/Hindi-numeral money forms.
+`tests/integration/test_inquiry_parser_gateway.py` runs the real gateway with the
+fake provider: provenance and audit rows, injection text staying
 inside the DATA block, a schema violation repaired once and then escalated, and
 invented evidence rejected without altering the requirement.
 
@@ -928,11 +936,12 @@ covers both the explicit URL path and the embedded CLI path.
   All 240 pass `validate_gold_case`; manifest: `data/eval/results/smoke_set_manifest.json`.
 - `travelos holdout-set` writes `data/eval/inquiry_holdout_60.jsonl`: **60 hand-written, varied
   synthetic cases** (not template copies) with "Diwali ke aas paas", "hum dono aur mummy papa",
-  "2-2.5 lakh tak", ranges that must not be averaged, and corrections across several messages.
+  "2-2.5 lakh tak", range/cap upper bounds (`2-2.5 lakh tak` → 25,000,000 paise), per-person
+  budgets kept null/ambiguous, and corrections across several messages.
   Ideally authored by people who have never seen the prompt; this set was written by the coding
   agent, so `human_validated: false` and `independent_authorship: false` until reviewed.
-  Manifest: `data/eval/results/holdout_manifest.json` (`frozen: true`, `rules_version: 1`,
-  `file_sha256`, `rules_sha256`, 7 rule-corrections applied). Label rules live in
+  Manifest: `data/eval/results/holdout_manifest.json` (`frozen: true`, `rules_version: 2`,
+  `file_sha256`, `rules_sha256`, 11 v2 label updates). Label rules live in
   `docs/HOLDOUT_LABEL_RULES.md`; `docs/HOLDOUT_AUTHORING_BRIEF.md` is the brief for an independent
   author who has not seen the prompt (still outstanding). Never tune prompts on holdout IDs.
 - Provider accuracy, silent assumptions, cost and latency remain **not measured** until 2–3

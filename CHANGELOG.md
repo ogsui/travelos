@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - 240-case template-generated **smoke set** (`travelos smoke-set`, corrected lakh multiplier: 3 lakh == 30,000,000 paise) plus 60 **hand-written varied holdout** cases (`travelos holdout-set`) with manifests and gold validation; README restructured with a Mermaid flow, honest results table, two design decisions and an explicit agent-role statement.
-- Reviewed all 60 holdout labels against written rules (`docs/HOLDOUT_LABEL_RULES.md`), applied 7 corrections (upper bounds, per-person/range budgets, age ranges, generic/undecided destinations), froze the file with SHA-256 hashes, and added an independent-authoring brief (`docs/HOLDOUT_AUTHORING_BRIEF.md`).
+- Holdout label rules bumped to version 2 to match `prompts/inquiry_parser.md`: ranges and caps use the stated upper bound (e.g. `2-2.5 lakh tak` → 25,000,000 paise), per-person budgets stay null and ambiguous; 11 holdout labels updated, stray Chinese characters removed from `holdout_044`, files regenerated and refrozen with SHA-256 hashes, and an independent-authoring brief added (`docs/HOLDOUT_AUTHORING_BRIEF.md`). `human_validated` remains false.
 - Provider-mode accuracy, cost, latency and failure publication remain pending owner-approved no-training models and privacy sign-off.
 - Read-only `/operations` dashboard and `GET /bookings` (CRM_READ) showing stored bookings and invoices with per-role `403` degradation and no write controls.
 - Live-mode readiness probes (PostgreSQL `SELECT 1`, Redis `PING`) and a Prometheus text `/metrics` endpoint backed by unlabelled integer HTTP counters/durations.
