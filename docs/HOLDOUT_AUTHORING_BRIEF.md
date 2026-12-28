@@ -10,9 +10,10 @@ write 10–20 replacement synthetic messages (and their gold labels) for
 - Natural, messy Hinglish and English mixed with vague timing (festivals, "next week"),
   budgets with ranges/caps/per-person phrasing, implicit family groups, corrections sent across
   several messages, typos and incomplete requests.
-- Gold labels state only what the customer unambiguously said; mark anything ambiguous in
-  `ambiguous_fields`. Do not guess dates, average budget ranges, multiply per-person budgets or
-  invent children's ages.
+- Gold labels follow `docs/HOLDOUT_LABEL_RULES.md` version 2 and `prompts/inquiry_parser.md`:
+  ranges and caps use the stated upper bound, per-person budgets stay null and listed in
+  `ambiguous_fields`, and ambiguous fields are marked. Do not guess dates, average budget ranges,
+  multiply per-person budgets or invent children's ages.
 
 ## How to hand off
 Give the finished JSONL lines to the maintainer. The maintainer runs

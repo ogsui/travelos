@@ -1,12 +1,13 @@
 {
-  "version": 1,
+  "version": 2,
   "kind": "smoke_test",
+  "rules_version": 2,
   "seed": 20261227,
   "synthetic": true,
   "human_validated": false,
-  "note": "Template-generated smoke test for eval plumbing only; not a stress set, not a holdout, and not human-validated real Hinglish. Use data/eval/inquiry_holdout_60.jsonl for provider-mode accuracy.",
+  "note": "Template-generated smoke test for eval plumbing only; not a stress set, not a holdout, and not human-validated real Hinglish. Range/cap budgets use the upper bound; per-person budgets stay null and ambiguous. Use data/eval/inquiry_holdout_60.jsonl for provider-mode accuracy.",
   "case_count": 240,
-  "file_sha256": "362e0f8010d6077772e97765d58bbfd1622a7165575f7903a19efd8e96cc77a9",
+  "file_sha256": "b943ef60c800f4813da9127e2c1885aaa9ec58162d8d19467c2a240340db7c2c",
   "categories": [
     "ambiguous_party",
     "changed_plans",
