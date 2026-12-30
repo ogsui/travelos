@@ -32,6 +32,6 @@
     "eslint-config-next": "^16.4.6",
     "jsdom": "^31.0.1",
     "typescript": "^5.7.0",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   }
 }
