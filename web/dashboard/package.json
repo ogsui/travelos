@@ -31,7 +31,7 @@
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.4.6",
     "jsdom": "^31.3.0",
-    "typescript": "^5.7.0",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }
