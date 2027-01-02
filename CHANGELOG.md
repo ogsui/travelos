@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 ### Fixed
 - UUIDv7 IDs are now strictly monotonic within the same millisecond (RFC 9562 `rand_a` counter), eliminating rare reverse-ordering of audit rows written in one transaction. Fix counter-overflow handling so an overflowed millisecond stays ahead of subsequent same-millisecond calls instead of being reseeded backwards; explicit backfill timestamps still encode exactly their requested millisecond.
+- Log and prompt redaction now preserve UUIDs instead of matching digit runs inside them as phone/Aadhaar/card identifiers, eliminating a flaky audit assertion; real phone numbers are still redacted.
+- Dashboard: upgraded `vitest` to `5.1.2` to satisfy `@testing-library/jest-dom@8`'s optional peer range and make `npm ci` resolve under npm 10 in CI.
 - Inquiry parser value guard now rejects `"3 lakh each"` totals, child ages used as adult counts, negated destinations and swapped origin/destination roles; it accepts negated per-person phrases (`"3 lakh total, per person nahi"`), `80k` budgets and the Bombay→Mumbai alias. Remaining blind spots are recorded in `docs/BACKLOG.md`; human review still stays.
 
 ### Added

@@ -19,7 +19,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from travelos.core.redaction import REDACTED
+from travelos.core.redaction import REDACTED, _mask_uuids, _unmask_uuids
 
 _EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _PASSPORT = re.compile(r"\b[A-PR-WY][1-9]\d{6}\b")
@@ -82,13 +82,14 @@ class RedactionSession:
         if not text:
             return text
         protected = text.replace("[[", "[\u200b[")
+        protected, sentinel, uuids = _mask_uuids(protected)
         for label, pattern in _PATTERNS:
 
             def replace(match: re.Match[str], _label: str = label) -> str:
                 return self._placeholder(_label, match.group(0))
 
             protected = pattern.sub(replace, protected)
-        return protected
+        return _unmask_uuids(protected, sentinel, uuids)
 
     def redact_value(self, value: str, *, label: str = "VALUE") -> str:
         """Always placeholder-bind a whole value, even if no pattern matches.

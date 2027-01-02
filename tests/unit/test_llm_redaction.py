@@ -23,6 +23,19 @@ def test_detected_pii_is_placeholder_bound_and_restored() -> None:
     assert session.restore(redacted) == original
 
 
+def test_uuids_are_not_redacted_as_pii() -> None:
+    session = RedactionSession()
+    uuid = "01a2baf1-f2de-7e95-ae9a-3d9916426072"
+    original = f"approval {uuid}, call 9876543210"
+
+    redacted = session.redact(original)
+
+    assert uuid in redacted
+    assert "9876543210" not in redacted
+    assert session.placeholders == ("[[PHONE_1]]",)
+    assert session.restore(redacted) == original
+
+
 def test_same_value_gets_the_same_placeholder() -> None:
     session = RedactionSession()
 

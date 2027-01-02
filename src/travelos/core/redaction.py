@@ -15,6 +15,38 @@ from pydantic import SecretStr
 
 REDACTED = "[REDACTED]"
 
+_UUID_RE = re.compile(
+    r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b"
+)
+
+
+def _mask_uuids(value: str) -> tuple[str, str, tuple[str, ...]]:
+    """Hide UUIDs from PII patterns while their hex digit runs are inspected."""
+
+    sentinel = "\x00"
+    while sentinel in value:
+        sentinel += "\x00"
+    uuids: list[str] = []
+
+    def replace(match: re.Match[str]) -> str:
+        uuids.append(match.group(0))
+        return f"{sentinel}{len(uuids) - 1}{sentinel}"
+
+    return _UUID_RE.sub(replace, value), sentinel, tuple(uuids)
+
+
+def _unmask_uuids(value: str, sentinel: str, uuids: tuple[str, ...]) -> str:
+    if not uuids:
+        return value
+    marker = re.compile(rf"{re.escape(sentinel)}([0-9]+){re.escape(sentinel)}")
+
+    def restore(match: re.Match[str]) -> str:
+        index = int(match.group(1))
+        return uuids[index] if 0 <= index < len(uuids) else match.group(0)
+
+    return marker.sub(restore, value)
+
+
 _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     # TravelOS field-level ciphertext first: it is opaque, so mask it before
     # any other pattern can nibble at the base64 body.
@@ -95,10 +127,10 @@ _SENSITIVE_PARTS = frozenset(
 def redact_text(value: str) -> str:
     """Return ``value`` with detected PII and credentials replaced."""
 
-    redacted = value
+    redacted, sentinel, uuids = _mask_uuids(value)
     for pattern, replacement in _PATTERNS:
         redacted = pattern.sub(replacement, redacted)
-    return redacted
+    return _unmask_uuids(redacted, sentinel, uuids)
 
 
 def is_sensitive_key(key: str) -> bool:

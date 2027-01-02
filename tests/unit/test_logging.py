@@ -44,6 +44,18 @@ def test_redact_text_keeps_harmless_text() -> None:
     assert redact_text(text) == text
 
 
+def test_redact_text_preserves_uuids_that_contain_digit_runs() -> None:
+    phone_like_uuid = "01a2baf1-f2de-7e95-ae9a-3d9916426072"
+    aadhaar_like_uuid = "00000000-0000-7000-8000-123456789012"
+    text = f"approval {phone_like_uuid}, row {aadhaar_like_uuid}, call 9876543210"
+
+    redacted = redact_text(text)
+
+    assert phone_like_uuid in redacted
+    assert aadhaar_like_uuid in redacted
+    assert "9876543210" not in redacted
+
+
 def test_redact_mapping_handles_nested_values_and_secret_types() -> None:
     payload = {
         "email": "family@example.com",
