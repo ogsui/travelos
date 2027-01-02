@@ -121,6 +121,7 @@ def test_period_exports_and_reconciliation_are_idempotent(db_factory, make_user)
                 currency="INR",
                 reference="synthetic-supplier-ref",
                 recorded_by=user.id,
+                created_at=NOW,
             )
         )
         db.flush()
